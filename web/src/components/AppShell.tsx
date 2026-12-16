@@ -1,6 +1,7 @@
 "use client";
 
 import { useAuth } from "@/lib/auth-context";
+import { ROLE_LABELS, type RoleName } from "@/lib/types";
 import {
   Bell,
   Building2,
@@ -9,6 +10,7 @@ import {
   LayoutDashboard,
   Menu,
   MessageSquare,
+  ShieldCheck,
   UserCircle2,
   WifiOff,
   Wrench,
@@ -18,21 +20,14 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
-const navItems = [
+const baseNavItems = [
   { href: "/dashboard", label: "Visão geral", icon: LayoutDashboard },
   { href: "/comunicacao", label: "Comunicação", icon: MessageSquare },
   { href: "/chamados", label: "Chamados", icon: Bell },
   { href: "/reservas", label: "Reservas", icon: CalendarDays },
   { href: "/documentos", label: "Documentos", icon: FileText },
   { href: "/manutencao", label: "Manutenção", icon: Wrench },
-  { href: "/perfil", label: "Meu perfil", icon: UserCircle2 },
 ];
-
-const roleLabels: Record<string, string> = {
-  administradora: "Administradora",
-  sindico: "Síndico",
-  morador: "Morador",
-};
 
 export function AppShell({
   title,
@@ -51,7 +46,8 @@ export function AppShell({
     user,
     loading,
     isOffline,
-    isAdministradora,
+    isAdministrador,
+    canSwitchCondominium,
     selectedCondominiumId,
     setSelectedCondominiumId,
     toast,
@@ -72,7 +68,16 @@ export function AppShell({
     );
   }
 
-  const primaryRole = roleLabels[user.roles[0] ?? "morador"] ?? "Usuário";
+  const primaryRole =
+    ROLE_LABELS[(user.roles[0] as RoleName) ?? "morador"] ?? "Usuário";
+
+  const navItems = [
+    ...baseNavItems,
+    ...(isAdministrador
+      ? [{ href: "/usuarios", label: "Usuários e Perfis", icon: ShieldCheck }]
+      : []),
+    { href: "/perfil", label: "Meu perfil", icon: UserCircle2 },
+  ];
 
   const sidebarContent = (
     <div className="flex h-full flex-col justify-between bg-[var(--nav)] p-5 text-white">
@@ -174,7 +179,7 @@ export function AppShell({
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            {isAdministradora ? (
+            {canSwitchCondominium ? (
               <label className="flex items-center gap-2 text-xs font-medium text-[var(--ink2)]">
                 <span className="hidden sm:inline">Condomínio:</span>
                 <select

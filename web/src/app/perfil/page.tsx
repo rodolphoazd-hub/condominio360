@@ -2,6 +2,7 @@
 
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/lib/auth-context";
+import { ROLE_LABELS, type RoleName } from "@/lib/types";
 import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 
@@ -33,7 +34,9 @@ export default function PerfilPage() {
             </div>
             <div className="flex justify-between py-3">
               <dt className="text-[var(--muted)]">Papel (RBAC)</dt>
-              <dd className="font-medium capitalize text-[var(--ink)]">{user.roles.join(", ")}</dd>
+              <dd className="font-medium text-[var(--ink)]">
+                {user.roles.map((r) => ROLE_LABELS[r as RoleName] ?? r).join(", ")}
+              </dd>
             </div>
             <div className="flex justify-between py-3">
               <dt className="text-[var(--muted)]">Condomínio</dt>

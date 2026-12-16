@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\DocumentController;
 use App\Http\Controllers\Api\V1\MaintenanceOrderController;
 use App\Http\Controllers\Api\V1\ReservationController;
 use App\Http\Controllers\Api\V1\TicketController;
+use App\Http\Controllers\Api\V1\UserController;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,6 +27,13 @@ Route::prefix('v1')->group(function (): void {
 
     Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('/condominiums', [CondominiumController::class, 'store'])->name('api.v1.condominiums.store');
+
+        Route::middleware('role:administrador')->group(function (): void {
+            Route::get('/users', [UserController::class, 'index'])->name('api.v1.users.index');
+            Route::post('/users', [UserController::class, 'store'])->name('api.v1.users.store');
+            Route::patch('/users/{user}', [UserController::class, 'update'])->name('api.v1.users.update');
+            Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('api.v1.users.destroy');
+        });
         Route::get('/auth/me', [AuthController::class, 'me'])->name('api.v1.auth.me');
         Route::post('/auth/logout', [AuthController::class, 'logout'])->name('api.v1.auth.logout');
 

@@ -1,4 +1,31 @@
-export type RoleName = "administradora" | "sindico" | "morador";
+export type RoleName =
+  | "administrador"
+  | "administradora_condominio"
+  | "sindico"
+  | "morador";
+
+export const ROLE_LABELS: Record<RoleName, string> = {
+  administrador: "Administrador",
+  administradora_condominio: "Administradora do Condomínio",
+  sindico: "Síndico",
+  morador: "Morador",
+};
+
+export interface SystemRole {
+  name: RoleName;
+  label: string;
+  description: string;
+}
+
+export interface ManagedUser {
+  id: number;
+  name: string;
+  email: string;
+  roles: RoleName[];
+  condominium: { id: number; name: string; code: string } | null;
+  unit: { id: number; code: string } | null;
+  created_at: string;
+}
 
 export interface Condominium {
   id: number;

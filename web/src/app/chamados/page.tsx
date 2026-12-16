@@ -22,7 +22,7 @@ const priorityColors: Record<Ticket["priority"], string> = {
 };
 
 export default function ChamadosPage() {
-  const { user, selectedCondominiumId, isManagement, isAdministradora, isOffline, notify } = useAuth();
+  const { user, selectedCondominiumId, isManagement, canSwitchCondominium, isOffline, notify } = useAuth();
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -63,7 +63,7 @@ export default function ChamadosPage() {
     event.preventDefault();
     try {
       const res = await api.post<{ data: Ticket }>("/tickets", {
-        condominium_id: isAdministradora ? effectiveCondominiumId : undefined,
+        condominium_id: canSwitchCondominium ? effectiveCondominiumId : undefined,
         title,
         category,
         priority,
@@ -190,7 +190,7 @@ export default function ChamadosPage() {
 
       <Modal open={createOpen} title="Novo chamado" onClose={() => setCreateOpen(false)}>
         <form onSubmit={handleCreate} className="space-y-4">
-          {isAdministradora && (
+          {canSwitchCondominium && (
             <div>
               <label className="mb-1 block text-xs font-medium text-[var(--ink2)]">Condomínio</label>
               <select

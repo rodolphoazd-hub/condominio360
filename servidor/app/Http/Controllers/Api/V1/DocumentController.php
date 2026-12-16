@@ -64,7 +64,7 @@ class DocumentController extends Controller
             'summary' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        if (! $user->isAdministradora() && (int) $validated['condominium_id'] !== (int) $user->condominium_id) {
+        if (! $user->canSwitchCondominium() && (int) $validated['condominium_id'] !== (int) $user->condominium_id) {
             return response()->json(['message' => 'Acesso negado para cadastrar documento em outro condomínio.'], 403);
         }
 
@@ -87,7 +87,7 @@ class DocumentController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        if (! $user->isAdministradora() && (int) $document->condominium_id !== (int) $user->condominium_id) {
+        if (! $user->canSwitchCondominium() && (int) $document->condominium_id !== (int) $user->condominium_id) {
             return response()->json(['message' => 'Acesso negado ao documento de outro condomínio.'], 403);
         }
 

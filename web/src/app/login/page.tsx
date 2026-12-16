@@ -16,7 +16,7 @@ export default function LoginPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<RoleName>("administradora");
+  const [role, setRole] = useState<RoleName>("administrador");
   const [condominiums, setCondominiums] = useState<Condominium[]>([]);
   const [condominiumId, setCondominiumId] = useState<string>("");
   const [condominiumName, setCondominiumName] = useState("");
@@ -179,13 +179,14 @@ export default function LoginPage() {
                   onChange={(e) => setRole(e.target.value as RoleName)}
                   className="w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3.5 py-2.5 text-sm text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
                 >
-                  <option value="administradora">Administradora</option>
+                  <option value="administrador">Administrador (Perfil Full)</option>
+                  <option value="administradora_condominio">Administradora do Condomínio</option>
                   <option value="sindico">Síndico</option>
                   <option value="morador">Morador</option>
                 </select>
               </div>
 
-              {role !== "administradora" && (
+              {role !== "administrador" && role !== "administradora_condominio" && (
                 <div className="space-y-3 rounded-xl border border-[var(--line)] bg-[var(--bg)]/60 p-3.5">
                   {condominiums.length > 0 ? (
                     <div>

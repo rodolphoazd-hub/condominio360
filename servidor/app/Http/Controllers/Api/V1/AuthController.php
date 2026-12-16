@@ -20,7 +20,7 @@ class AuthController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8'],
-            'role' => ['required', 'in:administradora,sindico,morador'],
+            'role' => ['required', 'in:administrador,administradora_condominio,sindico,morador'],
             'condominium_id' => ['nullable', 'integer', 'exists:condominiums,id'],
             'condominium_name' => ['nullable', 'string', 'max:160'],
             'condominium_city' => ['nullable', 'string', 'max:120'],
@@ -40,12 +40,14 @@ class AuthController extends Controller
                 $condominiumId = $condo->id;
             }
 
+            $isMultiCondo = in_array($validated['role'], ['administrador', 'administradora_condominio'], true);
+
             /** @var User $created */
             $created = User::query()->create([
                 'name' => $validated['name'],
                 'email' => $validated['email'],
                 'password' => $validated['password'],
-                'condominium_id' => $validated['role'] === 'administradora' ? null : $condominiumId,
+                'condominium_id' => $isMultiCondo ? null : $condominiumId,
             ]);
 
             $created->assignRole($validated['role']);
@@ -116,7 +118,7 @@ class AuthController extends Controller
     /** @return array<string, mixed> */
     private function serializeUser(User $user): array
     {
-        $condominiums = $user->isAdministradora()
+        $condominiums = $user->canSwitchCondominium()
             ? Condominium::query()->orderBy('name')->get(['id', 'name', 'code', 'city'])
             : ($user->condominium ? collect([$user->condominium->only(['id', 'name', 'code', 'city'])]) : collect());
 

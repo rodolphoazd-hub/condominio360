@@ -62,7 +62,7 @@ class AnnouncementController extends Controller
             'pinned' => ['sometimes', 'boolean'],
         ]);
 
-        if (! $user->isAdministradora() && (int) $validated['condominium_id'] !== (int) $user->condominium_id) {
+        if (! $user->canSwitchCondominium() && (int) $validated['condominium_id'] !== (int) $user->condominium_id) {
             return response()->json(['message' => 'Você só pode publicar comunicados no seu condomínio.'], 403);
         }
 

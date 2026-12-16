@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { api, clearSessionTokens, getAccessToken, setSessionTokens } from "./api";
-import type { AuthUser } from "./types";
+import type { AuthUser, RoleName } from "./types";
 
 export interface ToastMessage {
   id: number;
@@ -24,8 +24,9 @@ interface AuthContextValue {
   isOffline: boolean;
   selectedCondominiumId: number | null;
   setSelectedCondominiumId: (id: number | null) => void;
+  isAdministrador: boolean;
+  canSwitchCondominium: boolean;
   isManagement: boolean;
-  isAdministradora: boolean;
   toast: ToastMessage | null;
   notify: (kind: "success" | "error", text: string) => void;
   login: (email: string, password: string) => Promise<void>;
@@ -33,11 +34,12 @@ interface AuthContextValue {
     name: string;
     email: string;
     password: string;
-    role: "administradora" | "sindico" | "morador";
+    role: RoleName;
     condominium_id?: number | null;
     condominium_name?: string;
     condominium_city?: string;
   }) => Promise<void>;
+  refreshUser: () => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -81,7 +83,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .get<AuthUser>("/auth/me")
       .then((res) => {
         setUser(res.data);
-        if (!res.data.roles.includes("administradora") && res.data.condominium) {
+        const multi =
+          res.data.roles.includes("administrador") ||
+          res.data.roles.includes("administradora_condominio");
+        if (!multi && res.data.condominium) {
           setSelectedCondominiumId(res.data.condominium.id);
         }
       })
@@ -101,7 +106,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     setSessionTokens(res.data.access_token, res.data.notifications_token);
     setUser(res.data.user);
-    if (!res.data.user.roles.includes("administradora") && res.data.user.condominium) {
+    const multi =
+      res.data.user.roles.includes("administrador") ||
+      res.data.user.roles.includes("administradora_condominio");
+    if (!multi && res.data.user.condominium) {
       setSelectedCondominiumId(res.data.user.condominium.id);
     } else {
       setSelectedCondominiumId(null);
@@ -113,7 +121,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       name: string;
       email: string;
       password: string;
-      role: "administradora" | "sindico" | "morador";
+      role: RoleName;
       condominium_id?: number | null;
       condominium_name?: string;
       condominium_city?: string;
@@ -126,7 +134,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       setSessionTokens(res.data.access_token, res.data.notifications_token);
       setUser(res.data.user);
-      if (!res.data.user.roles.includes("administradora") && res.data.user.condominium) {
+      const multi =
+        res.data.user.roles.includes("administrador") ||
+        res.data.user.roles.includes("administradora_condominio");
+      if (!multi && res.data.user.condominium) {
         setSelectedCondominiumId(res.data.user.condominium.id);
       } else {
         setSelectedCondominiumId(null);
@@ -134,6 +145,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     [],
   );
+
+  const refreshUser = useCallback(async () => {
+    const res = await api.get<AuthUser>("/auth/me");
+    setUser(res.data);
+  }, []);
 
   const logout = useCallback(async () => {
     try {
@@ -149,8 +165,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AuthContextValue>(() => {
     const roles = user?.roles ?? [];
-    const isAdministradora = roles.includes("administradora");
-    const isManagement = isAdministradora || roles.includes("sindico");
+    const isAdministrador = roles.includes("administrador");
+    const canSwitchCondominium =
+      isAdministrador || roles.includes("administradora_condominio");
+    const isManagement = canSwitchCondominium || roles.includes("sindico");
 
     return {
       user,
@@ -158,15 +176,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isOffline,
       selectedCondominiumId,
       setSelectedCondominiumId,
+      isAdministrador,
+      canSwitchCondominium,
       isManagement,
-      isAdministradora,
       toast,
       notify,
       login,
       register,
+      refreshUser,
       logout,
     };
-  }, [user, loading, isOffline, selectedCondominiumId, toast, notify, login, register, logout]);
+  }, [
+    user,
+    loading,
+    isOffline,
+    selectedCondominiumId,
+    toast,
+    notify,
+    login,
+    register,
+    refreshUser,
+    logout,
+  ]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

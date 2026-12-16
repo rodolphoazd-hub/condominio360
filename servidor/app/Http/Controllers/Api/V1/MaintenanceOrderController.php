@@ -52,7 +52,7 @@ class MaintenanceOrderController extends Controller
             'is_public' => ['sometimes', 'boolean'],
         ]);
 
-        if (! $user->isAdministradora() && (int) $validated['condominium_id'] !== (int) $user->condominium_id) {
+        if (! $user->canSwitchCondominium() && (int) $validated['condominium_id'] !== (int) $user->condominium_id) {
             return response()->json(['message' => 'Acesso negado para criar ordem em outro condomínio.'], 403);
         }
 
@@ -81,7 +81,7 @@ class MaintenanceOrderController extends Controller
             return response()->json(['message' => 'Apenas gestão pode atualizar ordens de manutenção.'], 403);
         }
 
-        if (! $user->isAdministradora() && (int) $maintenanceOrder->condominium_id !== (int) $user->condominium_id) {
+        if (! $user->canSwitchCondominium() && (int) $maintenanceOrder->condominium_id !== (int) $user->condominium_id) {
             return response()->json(['message' => 'Acesso negado à ordem de outro condomínio.'], 403);
         }
 

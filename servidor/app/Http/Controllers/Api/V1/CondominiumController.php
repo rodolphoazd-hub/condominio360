@@ -15,7 +15,7 @@ class CondominiumController extends Controller
         /** @var User|null $user */
         $user = $request->user();
 
-        if ($user && ! $user->isAdministradora()) {
+        if ($user && ! $user->canSwitchCondominium()) {
             $list = $user->condominium ? [$user->condominium] : [];
 
             return response()->json(['data' => $list]);
@@ -31,8 +31,8 @@ class CondominiumController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        if (! $user->isAdministradora()) {
-            return response()->json(['message' => 'Apenas administradora pode cadastrar condomínios.'], 403);
+        if (! $user->canSwitchCondominium()) {
+            return response()->json(['message' => 'Apenas Administrador ou Administradora do Condomínio podem cadastrar condomínios.'], 403);
         }
 
         $validated = $request->validate([

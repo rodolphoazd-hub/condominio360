@@ -58,7 +58,7 @@ class TicketController extends Controller
             'description' => ['required', 'string', 'max:5000'],
         ]);
 
-        $condominiumId = $user->isAdministradora()
+        $condominiumId = $user->canSwitchCondominium()
             ? (int) ($validated['condominium_id'] ?? 0)
             : (int) $user->condominium_id;
 
@@ -96,7 +96,7 @@ class TicketController extends Controller
             return response()->json(['message' => 'Apenas gestão pode atualizar chamados.'], 403);
         }
 
-        if (! $user->isAdministradora() && (int) $ticket->condominium_id !== (int) $user->condominium_id) {
+        if (! $user->canSwitchCondominium() && (int) $ticket->condominium_id !== (int) $user->condominium_id) {
             return response()->json(['message' => 'Acesso negado ao chamado de outro condomínio.'], 403);
         }
 

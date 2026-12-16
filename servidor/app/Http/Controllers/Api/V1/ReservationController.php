@@ -58,7 +58,7 @@ class ReservationController extends Controller
         /** @var CommonArea $area */
         $area = CommonArea::query()->findOrFail($validated['common_area_id']);
 
-        if (! $user->isAdministradora() && (int) $area->condominium_id !== (int) $user->condominium_id) {
+        if (! $user->canSwitchCondominium() && (int) $area->condominium_id !== (int) $user->condominium_id) {
             return response()->json(['message' => 'Acesso negado à área comum de outro condomínio.'], 403);
         }
 
@@ -103,7 +103,7 @@ class ReservationController extends Controller
         $user = $request->user();
 
         $isOwner = (int) $reservation->user_id === (int) $user->id;
-        $isCondoManager = $user->isAdministradora()
+        $isCondoManager = $user->canSwitchCondominium()
             || ($user->isManagement() && (int) $reservation->condominium_id === (int) $user->condominium_id);
 
         if (! $isOwner && ! $isCondoManager) {

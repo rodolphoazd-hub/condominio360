@@ -44,22 +44,32 @@ class User extends Authenticatable
         return $this->belongsTo(Unit::class);
     }
 
-    public function isAdministradora(): bool
+    public function isAdministrador(): bool
     {
-        return $this->hasRole('administradora');
+        return $this->hasRole('administrador');
+    }
+
+    public function isAdministradoraCondominio(): bool
+    {
+        return $this->hasRole('administradora_condominio');
+    }
+
+    public function canSwitchCondominium(): bool
+    {
+        return $this->hasAnyRole(['administrador', 'administradora_condominio']);
     }
 
     public function isManagement(): bool
     {
-        return $this->hasAnyRole(['administradora', 'sindico']);
+        return $this->hasAnyRole(['administrador', 'administradora_condominio', 'sindico']);
     }
 
     /**
-     * Resolve effective condominium scope for queries (null means consolidated for administradora).
+     * Resolve effective condominium scope for queries (null means consolidated for multi-condo roles).
      */
     public function scopedCondominiumId(?int $requestedCondominiumId): ?int
     {
-        if ($this->isAdministradora()) {
+        if ($this->canSwitchCondominium()) {
             return $requestedCondominiumId;
         }
 
