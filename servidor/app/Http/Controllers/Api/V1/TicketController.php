@@ -1,0 +1,113 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Models\Ticket;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class TicketController extends Controller
+{
+    public function index(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $condominiumId = $user->scopedCondominiumId($request->integer('condominium_id') ?: null);
+
+        $query = Ticket::query()
+            ->with(['condominium:id,name', 'author:id,name', 'unit:id,code'])
+            ->latest();
+
+        if ($condominiumId !== null) {
+            $query->where('condominium_id', $condominiumId);
+        }
+
+        if (! $user->isManagement()) {
+            $query->where('author_id', $user->id);
+        }
+
+        if ($status = trim((string) $request->string('status'))) {
+            $query->where('status', $status);
+        }
+
+        if ($search = trim((string) $request->string('q'))) {
+            $query->where(function ($sub) use ($search): void {
+                $sub->where('title', 'like', "%{$search}%")
+                    ->orWhere('protocol', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%");
+            });
+        }
+
+        return response()->json([
+            'data' => $query->get(),
+        ]);
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'condominium_id' => ['sometimes', 'integer', 'exists:condominiums,id'],
+            'title' => ['required', 'string', 'max:180'],
+            'category' => ['required', 'string', 'max:80'],
+            'priority' => ['required', 'in:baixa,media,alta'],
+            'description' => ['required', 'string', 'max:5000'],
+        ]);
+
+        $condominiumId = $user->isAdministradora()
+            ? (int) ($validated['condominium_id'] ?? 0)
+            : (int) $user->condominium_id;
+
+        if ($condominiumId <= 0) {
+            return response()->json(['message' => 'Condomínio obrigatório para abertura de chamado.'], 422);
+        }
+
+        $nextNumber = (int) Ticket::query()->max('id') + 1;
+        $protocol = sprintf('CH-%s-%04d', now()->format('Y'), $nextNumber);
+
+        $ticket = Ticket::query()->create([
+            'condominium_id' => $condominiumId,
+            'author_id' => $user->id,
+            'unit_id' => $user->unit_id,
+            'protocol' => $protocol,
+            'title' => $validated['title'],
+            'category' => $validated['category'],
+            'priority' => $validated['priority'],
+            'status' => 'aberto',
+            'assignee_name' => null,
+            'description' => $validated['description'],
+        ]);
+
+        $ticket->load(['condominium:id,name', 'author:id,name', 'unit:id,code']);
+
+        return response()->json(['data' => $ticket], 201);
+    }
+
+    public function update(Request $request, Ticket $ticket): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        if (! $user->isManagement()) {
+            return response()->json(['message' => 'Apenas gestão pode atualizar chamados.'], 403);
+        }
+
+        if (! $user->isAdministradora() && (int) $ticket->condominium_id !== (int) $user->condominium_id) {
+            return response()->json(['message' => 'Acesso negado ao chamado de outro condomínio.'], 403);
+        }
+
+        $validated = $request->validate([
+            'status' => ['required', 'in:aberto,em_atendimento,resolvido,encerrado'],
+            'assignee_name' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        $ticket->update($validated);
+        $ticket->load(['condominium:id,name', 'author:id,name', 'unit:id,code']);
+
+        return response()->json(['data' => $ticket]);
+    }
+}
