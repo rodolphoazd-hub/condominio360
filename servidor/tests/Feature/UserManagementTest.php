@@ -60,6 +60,31 @@ it('allows Administrador to register users for all four profiles and update role
         ->assertJsonPath('data.roles.0', 'sindico');
 });
 
+it('blocks creating or promoting a user to the full administrador profile via API', function (): void {
+    $admin = User::factory()->create();
+    $admin->assignRole('administrador');
+
+    $this->actingAs($admin, 'sanctum')
+        ->postJson('/api/v1/users', [
+            'name' => 'Outro Admin',
+            'email' => 'outro-admin@condo360.test',
+            'password' => 'segredo123',
+            'role' => 'administrador',
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['role']);
+
+    $target = User::factory()->create();
+    $target->assignRole('morador');
+
+    $this->actingAs($admin, 'sanctum')
+        ->patchJson("/api/v1/users/{$target->id}", [
+            'role' => 'administrador',
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['role']);
+});
+
 it('forbids non-Administrador profiles from managing users', function (string $role): void {
     $user = User::factory()->create();
     $user->assignRole($role);

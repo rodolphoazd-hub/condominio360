@@ -62,7 +62,7 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8'],
-            'role' => ['required', 'in:administrador,administradora_condominio,sindico,morador'],
+            'role' => ['required', 'in:administradora_condominio,sindico,morador'],
             'condominium_id' => ['nullable', 'integer', 'exists:condominiums,id'],
             'unit_code' => ['nullable', 'string', 'max:60'],
         ]);
@@ -115,8 +115,12 @@ class UserController extends Controller
 
     public function update(Request $request, User $user): JsonResponse
     {
+        if ($user->isAdministrador()) {
+            return response()->json(['message' => 'O perfil Administrador (full) não pode ser alterado pela interface.'], 403);
+        }
+
         $validated = $request->validate([
-            'role' => ['required', 'in:administrador,administradora_condominio,sindico,morador'],
+            'role' => ['required', 'in:administradora_condominio,sindico,morador'],
             'condominium_id' => ['nullable', 'integer', 'exists:condominiums,id'],
             'unit_code' => ['nullable', 'string', 'max:60'],
         ]);
@@ -164,8 +168,8 @@ class UserController extends Controller
 
     public function destroy(Request $request, User $user): JsonResponse
     {
-        if ((int) $request->user()?->id === (int) $user->id) {
-            return response()->json(['message' => 'Você não pode remover o próprio usuário autenticado.'], 422);
+        if ((int) $request->user()?->id === (int) $user->id || $user->isAdministrador()) {
+            return response()->json(['message' => 'O perfil Administrador (full) não pode ser removido pela interface.'], 422);
         }
 
         $user->delete();

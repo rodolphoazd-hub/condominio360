@@ -261,7 +261,6 @@ export default function UsuariosPage() {
               onChange={(e) => setRole(e.target.value as RoleName)}
               className="w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm"
             >
-              <option value="administrador">Administrador (Perfil Full)</option>
               <option value="administradora_condominio">Administradora do Condomínio</option>
               <option value="sindico">Síndico</option>
               <option value="morador">Morador</option>
