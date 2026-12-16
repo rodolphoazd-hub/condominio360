@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { api, clearSessionTokens, getAccessToken, setSessionTokens } from "./api";
-import type { AuthUser, RoleName } from "./types";
+import type { AuthUser } from "./types";
 
 export interface ToastMessage {
   id: number;
@@ -30,15 +30,6 @@ interface AuthContextValue {
   toast: ToastMessage | null;
   notify: (kind: "success" | "error", text: string) => void;
   login: (email: string, password: string) => Promise<void>;
-  register: (payload: {
-    name: string;
-    email: string;
-    password: string;
-    role: RoleName;
-    condominium_id?: number | null;
-    condominium_name?: string;
-    condominium_city?: string;
-  }) => Promise<void>;
   refreshUser: () => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -116,36 +107,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const register = useCallback(
-    async (payload: {
-      name: string;
-      email: string;
-      password: string;
-      role: RoleName;
-      condominium_id?: number | null;
-      condominium_name?: string;
-      condominium_city?: string;
-    }) => {
-      const res = await api.post<{
-        access_token: string;
-        notifications_token: string;
-        user: AuthUser;
-      }>("/auth/register", { ...payload, device_name: "web" });
-
-      setSessionTokens(res.data.access_token, res.data.notifications_token);
-      setUser(res.data.user);
-      const multi =
-        res.data.user.roles.includes("administrador") ||
-        res.data.user.roles.includes("administradora_condominio");
-      if (!multi && res.data.user.condominium) {
-        setSelectedCondominiumId(res.data.user.condominium.id);
-      } else {
-        setSelectedCondominiumId(null);
-      }
-    },
-    [],
-  );
-
   const refreshUser = useCallback(async () => {
     const res = await api.get<AuthUser>("/auth/me");
     setUser(res.data);
@@ -182,7 +143,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       toast,
       notify,
       login,
-      register,
       refreshUser,
       logout,
     };
@@ -194,7 +154,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     toast,
     notify,
     login,
-    register,
     refreshUser,
     logout,
   ]);

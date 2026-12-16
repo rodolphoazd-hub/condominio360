@@ -21,11 +21,10 @@ Route::prefix('v1')->group(function (): void {
         'framework' => 'Laravel '.app()->version(),
     ]))->name('api.v1.health');
 
-    Route::post('/auth/register', [AuthController::class, 'register'])->name('api.v1.auth.register');
     Route::post('/auth/login', [AuthController::class, 'login'])->name('api.v1.auth.login');
-    Route::get('/condominiums', [CondominiumController::class, 'index'])->name('api.v1.condominiums.index');
 
     Route::middleware('auth:sanctum')->group(function (): void {
+        Route::get('/condominiums', [CondominiumController::class, 'index'])->name('api.v1.condominiums.index');
         Route::post('/condominiums', [CondominiumController::class, 'store'])->name('api.v1.condominiums.store');
 
         Route::middleware('role:administrador')->group(function (): void {

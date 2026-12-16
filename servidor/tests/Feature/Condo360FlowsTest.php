@@ -5,20 +5,13 @@ use App\Models\Condominium;
 use App\Models\Unit;
 use App\Models\User;
 
-it('registers a real user using roles created by migrations', function (): void {
-    $response = $this->postJson('/api/v1/auth/register', [
-        'name' => 'Ana Gestora',
-        'email' => 'ana@gestao.test',
+it('does not expose public self-registration on the login API', function (): void {
+    $this->postJson('/api/v1/auth/register', [
+        'name' => 'Visitante',
+        'email' => 'visitante@condo360.test',
         'password' => 'segredo123',
-        'role' => 'sindico',
-        'condominium_name' => 'Condomínio Central',
-        'condominium_city' => 'São Paulo - SP',
-    ]);
-
-    $response->assertCreated()
-        ->assertJsonPath('token_type', 'Bearer')
-        ->assertJsonPath('user.roles.0', 'sindico')
-        ->assertJsonPath('user.condominium.name', 'Condomínio Central');
+        'role' => 'morador',
+    ])->assertNotFound();
 });
 
 it('FL-01: allows morador to open a ticket and isolates other users tickets', function (): void {
