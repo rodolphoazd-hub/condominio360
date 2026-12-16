@@ -8,7 +8,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Table('condominiums')]
-#[Fillable(['name', 'code', 'city', 'units_count'])]
+#[Fillable([
+    'name',
+    'code',
+    'city',
+    'units_count',
+    'blocks_count',
+    'floors_per_block',
+    'units_per_floor',
+    'matrix_notes',
+])]
 class Condominium extends Model
 {
     /** @return HasMany<Unit, $this> */

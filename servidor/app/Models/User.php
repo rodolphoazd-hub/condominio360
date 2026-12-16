@@ -56,6 +56,12 @@ class User extends Authenticatable
 
     public function canSwitchCondominium(): bool
     {
+        return $this->isAdministrador()
+            || ($this->isAdministradoraCondominio() && $this->condominium_id === null);
+    }
+
+    public function canManageMatrix(): bool
+    {
         return $this->hasAnyRole(['administrador', 'administradora_condominio']);
     }
 

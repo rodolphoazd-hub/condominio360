@@ -122,7 +122,8 @@ export default function UsuariosPage() {
     }
   }
 
-  const needsCondo = role === "sindico" || role === "morador";
+  const needsCondo =
+    role === "administradora_condominio" || role === "sindico" || role === "morador";
 
   return (
     <AppShell

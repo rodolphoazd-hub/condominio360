@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\CondominiumController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\DocumentController;
 use App\Http\Controllers\Api\V1\MaintenanceOrderController;
+use App\Http\Controllers\Api\V1\MatrixController;
 use App\Http\Controllers\Api\V1\ReservationController;
 use App\Http\Controllers\Api\V1\TicketController;
 use App\Http\Controllers\Api\V1\UserController;
@@ -44,6 +45,14 @@ Route::prefix('v1')->group(function (): void {
                 'unread_count' => $user->unreadNotifications()->count(),
             ]);
         })->middleware('ability:notifications:read')->name('api.v1.notifications.unread-count');
+
+        Route::middleware('permission:matrix.manage')->group(function (): void {
+            Route::get('/matrix', [MatrixController::class, 'show'])->name('api.v1.matrix.show');
+            Route::post('/matrix/generate', [MatrixController::class, 'generate'])->name('api.v1.matrix.generate');
+            Route::post('/matrix/areas', [MatrixController::class, 'storeArea'])->name('api.v1.matrix.areas.store');
+            Route::delete('/matrix/areas/{commonArea}', [MatrixController::class, 'destroyArea'])->name('api.v1.matrix.areas.destroy');
+            Route::delete('/matrix/units/{unit}', [MatrixController::class, 'destroyUnit'])->name('api.v1.matrix.units.destroy');
+        });
 
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('api.v1.dashboard');
 

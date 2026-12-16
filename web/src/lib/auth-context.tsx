@@ -26,6 +26,7 @@ interface AuthContextValue {
   setSelectedCondominiumId: (id: number | null) => void;
   isAdministrador: boolean;
   canSwitchCondominium: boolean;
+  canManageMatrix: boolean;
   isManagement: boolean;
   toast: ToastMessage | null;
   notify: (kind: "success" | "error", text: string) => void;
@@ -74,10 +75,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .get<AuthUser>("/auth/me")
       .then((res) => {
         setUser(res.data);
-        const multi =
+        const canSwitch =
           res.data.roles.includes("administrador") ||
-          res.data.roles.includes("administradora_condominio");
-        if (!multi && res.data.condominium) {
+          (res.data.roles.includes("administradora_condominio") && !res.data.condominium);
+        if (!canSwitch && res.data.condominium) {
           setSelectedCondominiumId(res.data.condominium.id);
         }
       })
@@ -97,10 +98,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     setSessionTokens(res.data.access_token, res.data.notifications_token);
     setUser(res.data.user);
-    const multi =
+    const canSwitch =
       res.data.user.roles.includes("administrador") ||
-      res.data.user.roles.includes("administradora_condominio");
-    if (!multi && res.data.user.condominium) {
+      (res.data.user.roles.includes("administradora_condominio") && !res.data.user.condominium);
+    if (!canSwitch && res.data.user.condominium) {
       setSelectedCondominiumId(res.data.user.condominium.id);
     } else {
       setSelectedCondominiumId(null);
@@ -127,9 +128,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthContextValue>(() => {
     const roles = user?.roles ?? [];
     const isAdministrador = roles.includes("administrador");
+    const isAdministradoraCondominio = roles.includes("administradora_condominio");
     const canSwitchCondominium =
-      isAdministrador || roles.includes("administradora_condominio");
-    const isManagement = canSwitchCondominium || roles.includes("sindico");
+      isAdministrador || (isAdministradoraCondominio && !user?.condominium);
+    const canManageMatrix = isAdministrador || isAdministradoraCondominio;
+    const isManagement = canManageMatrix || roles.includes("sindico");
 
     return {
       user,
@@ -139,6 +142,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSelectedCondominiumId,
       isAdministrador,
       canSwitchCondominium,
+      canManageMatrix,
       isManagement,
       toast,
       notify,

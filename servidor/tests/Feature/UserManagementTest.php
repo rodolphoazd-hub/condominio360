@@ -32,9 +32,11 @@ it('allows Administrador to register users for all four profiles and update role
             'email' => 'maria@adm.test',
             'password' => 'segredo123',
             'role' => 'administradora_condominio',
+            'condominium_id' => $condo->id,
         ])
         ->assertCreated()
-        ->assertJsonPath('data.roles.0', 'administradora_condominio');
+        ->assertJsonPath('data.roles.0', 'administradora_condominio')
+        ->assertJsonPath('data.condominium.id', $condo->id);
 
     $moradorResponse = $this->actingAs($admin, 'sanctum')
         ->postJson('/api/v1/users', [

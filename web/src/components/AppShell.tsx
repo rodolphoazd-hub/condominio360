@@ -7,6 +7,7 @@ import {
   Building2,
   CalendarDays,
   FileText,
+  Grid3x3,
   LayoutDashboard,
   Menu,
   MessageSquare,
@@ -48,6 +49,7 @@ export function AppShell({
     isOffline,
     isAdministrador,
     canSwitchCondominium,
+    canManageMatrix,
     selectedCondominiumId,
     setSelectedCondominiumId,
     toast,
@@ -73,6 +75,9 @@ export function AppShell({
 
   const navItems = [
     ...baseNavItems,
+    ...(canManageMatrix
+      ? [{ href: "/matriz", label: "Matriz do Condomínio", icon: Grid3x3 }]
+      : []),
     ...(isAdministrador
       ? [{ href: "/usuarios", label: "Usuários e Perfis", icon: ShieldCheck }]
       : []),

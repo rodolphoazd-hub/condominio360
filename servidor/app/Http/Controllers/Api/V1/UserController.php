@@ -67,10 +67,10 @@ class UserController extends Controller
             'unit_code' => ['nullable', 'string', 'max:60'],
         ]);
 
-        $needsCondo = in_array($validated['role'], ['sindico', 'morador'], true);
+        $needsCondo = in_array($validated['role'], ['administradora_condominio', 'sindico', 'morador'], true);
         if ($needsCondo && empty($validated['condominium_id'])) {
             return response()->json([
-                'message' => 'Condomínio é obrigatório para os perfis Síndico e Morador.',
+                'message' => 'Condomínio é obrigatório para os perfis Administradora do Condomínio, Síndico e Morador.',
             ], 422);
         }
 
@@ -125,10 +125,10 @@ class UserController extends Controller
             'unit_code' => ['nullable', 'string', 'max:60'],
         ]);
 
-        $needsCondo = in_array($validated['role'], ['sindico', 'morador'], true);
+        $needsCondo = in_array($validated['role'], ['administradora_condominio', 'sindico', 'morador'], true);
         if ($needsCondo && empty($validated['condominium_id'])) {
             return response()->json([
-                'message' => 'Condomínio é obrigatório para os perfis Síndico e Morador.',
+                'message' => 'Condomínio é obrigatório para os perfis Administradora do Condomínio, Síndico e Morador.',
             ], 422);
         }
 
