@@ -13,7 +13,7 @@ it('returns ok from the v1 health endpoint', function (): void {
 });
 
 it('issues bearer access and notifications:read tokens on login with spatie roles', function (): void {
-    $role = Role::create(['name' => 'sindico']);
+    $role = Role::findOrCreate('sindico', 'web');
     $user = User::factory()->create([
         'email' => 'sindico@condo360.test',
         'password' => 'secret1234',

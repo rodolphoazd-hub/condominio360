@@ -29,6 +29,15 @@ interface AuthContextValue {
   toast: ToastMessage | null;
   notify: (kind: "success" | "error", text: string) => void;
   login: (email: string, password: string) => Promise<void>;
+  register: (payload: {
+    name: string;
+    email: string;
+    password: string;
+    role: "administradora" | "sindico" | "morador";
+    condominium_id?: number | null;
+    condominium_name?: string;
+    condominium_city?: string;
+  }) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -99,6 +108,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const register = useCallback(
+    async (payload: {
+      name: string;
+      email: string;
+      password: string;
+      role: "administradora" | "sindico" | "morador";
+      condominium_id?: number | null;
+      condominium_name?: string;
+      condominium_city?: string;
+    }) => {
+      const res = await api.post<{
+        access_token: string;
+        notifications_token: string;
+        user: AuthUser;
+      }>("/auth/register", { ...payload, device_name: "web" });
+
+      setSessionTokens(res.data.access_token, res.data.notifications_token);
+      setUser(res.data.user);
+      if (!res.data.user.roles.includes("administradora") && res.data.user.condominium) {
+        setSelectedCondominiumId(res.data.user.condominium.id);
+      } else {
+        setSelectedCondominiumId(null);
+      }
+    },
+    [],
+  );
+
   const logout = useCallback(async () => {
     try {
       await api.post("/auth/logout");
@@ -127,9 +163,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       toast,
       notify,
       login,
+      register,
       logout,
     };
-  }, [user, loading, isOffline, selectedCondominiumId, toast, notify, login, logout]);
+  }, [user, loading, isOffline, selectedCondominiumId, toast, notify, login, register, logout]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

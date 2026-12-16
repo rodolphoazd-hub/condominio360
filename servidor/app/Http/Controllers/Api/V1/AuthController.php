@@ -7,11 +7,64 @@ use App\Models\Condominium;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
+    public function register(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:8'],
+            'role' => ['required', 'in:administradora,sindico,morador'],
+            'condominium_id' => ['nullable', 'integer', 'exists:condominiums,id'],
+            'condominium_name' => ['nullable', 'string', 'max:160'],
+            'condominium_city' => ['nullable', 'string', 'max:120'],
+            'device_name' => ['sometimes', 'string', 'max:120'],
+        ]);
+
+        $user = DB::transaction(function () use ($validated): User {
+            $condominiumId = $validated['condominium_id'] ?? null;
+
+            if (! $condominiumId && ! empty($validated['condominium_name'])) {
+                $condo = Condominium::query()->create([
+                    'name' => $validated['condominium_name'],
+                    'code' => strtoupper(Str::slug($validated['condominium_name'])).'-'.random_int(100, 999),
+                    'city' => $validated['condominium_city'] ?? 'Não informada',
+                    'units_count' => 0,
+                ]);
+                $condominiumId = $condo->id;
+            }
+
+            /** @var User $created */
+            $created = User::query()->create([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'password' => $validated['password'],
+                'condominium_id' => $validated['role'] === 'administradora' ? null : $condominiumId,
+            ]);
+
+            $created->assignRole($validated['role']);
+
+            return $created->load(['condominium', 'unit']);
+        });
+
+        $device = $validated['device_name'] ?? 'web';
+        $accessToken = $user->createToken($device, ['*'])->plainTextToken;
+        $notificationsToken = $user->createToken($device.':notifications', ['notifications:read'])->plainTextToken;
+
+        return response()->json([
+            'token_type' => 'Bearer',
+            'access_token' => $accessToken,
+            'notifications_token' => $notificationsToken,
+            'user' => $this->serializeUser($user),
+        ], 201);
+    }
+
     public function login(Request $request): JsonResponse
     {
         $credentials = $request->validate([

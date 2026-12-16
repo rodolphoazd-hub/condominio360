@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AnnouncementController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\CondominiumController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\DocumentController;
 use App\Http\Controllers\Api\V1\MaintenanceOrderController;
@@ -19,9 +20,12 @@ Route::prefix('v1')->group(function (): void {
         'framework' => 'Laravel '.app()->version(),
     ]))->name('api.v1.health');
 
+    Route::post('/auth/register', [AuthController::class, 'register'])->name('api.v1.auth.register');
     Route::post('/auth/login', [AuthController::class, 'login'])->name('api.v1.auth.login');
+    Route::get('/condominiums', [CondominiumController::class, 'index'])->name('api.v1.condominiums.index');
 
     Route::middleware('auth:sanctum')->group(function (): void {
+        Route::post('/condominiums', [CondominiumController::class, 'store'])->name('api.v1.condominiums.store');
         Route::get('/auth/me', [AuthController::class, 'me'])->name('api.v1.auth.me');
         Route::post('/auth/logout', [AuthController::class, 'logout'])->name('api.v1.auth.logout');
 
