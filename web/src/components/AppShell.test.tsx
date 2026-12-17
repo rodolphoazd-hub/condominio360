@@ -87,4 +87,26 @@ describe("AppShell sidebar design and collapse", () => {
     await user.click(screen.getByRole("menuitemradio", { name: "Escuro" }));
     expect(document.documentElement.classList.contains("dark")).toBe(true);
   });
+
+  it("permite adicionar e remover a tela atual nos atalhos e exibe acessados recentemente", async () => {
+    const user = userEvent.setup();
+    render(
+      <AppShell title="Painel">
+        <div>Conteúdo</div>
+      </AppShell>,
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: "Atalhos e acessados recentemente" }),
+    );
+
+    expect(screen.getByText("Atalhos")).toBeInTheDocument();
+    expect(screen.getByText("Acessados recentemente")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Adicionar aos atalhos" }));
+    expect(screen.getByRole("button", { name: "Tirar dos atalhos" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Tirar dos atalhos" }));
+    expect(screen.getByRole("button", { name: "Adicionar aos atalhos" })).toBeInTheDocument();
+  });
 });

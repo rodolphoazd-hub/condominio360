@@ -4,6 +4,9 @@ import { useAuth } from "@/lib/auth-context";
 import { ROLE_LABELS, type RoleName } from "@/lib/types";
 import {
   Bell,
+  Bookmark,
+  BookmarkCheck,
+  BookmarkPlus,
   BookOpen,
   Building2,
   CalendarDays,
@@ -67,6 +70,48 @@ type ThemeMode = "light" | "dark" | "system";
 
 const SIDEBAR_STORAGE_KEY = "condo360_sidebar_collapsed";
 const THEME_STORAGE_KEY = "condo360_theme";
+const SHORTCUTS_STORAGE_KEY = "condo360_shortcuts";
+const RECENT_STORAGE_KEY = "condo360_recent_screens";
+
+interface ScreenMeta {
+  href: string;
+  label: string;
+  category: string;
+  icon: LucideIcon;
+}
+
+const SCREEN_CATALOG: Record<string, ScreenMeta> = {
+  "/dashboard": { href: "/dashboard", label: "Painel", category: "Visão geral", icon: LayoutGrid },
+  "/comunicacao": { href: "/comunicacao", label: "Comunicação", category: "Convivência", icon: Megaphone },
+  "/chamados": { href: "/chamados", label: "Chamados", category: "Operação", icon: MessageSquareText },
+  "/reservas": { href: "/reservas", label: "Reservas", category: "Convivência", icon: CalendarDays },
+  "/documentos": { href: "/documentos", label: "Documentos", category: "Cadastros", icon: Folder },
+  "/manutencao": { href: "/manutencao", label: "Manutenção", category: "Operação", icon: Wrench },
+  "/matriz": { href: "/matriz", label: "Matriz do Condomínio", category: "Cadastros", icon: Grid3x3 },
+  "/usuarios": { href: "/usuarios", label: "Usuários e Perfis", category: "Cadastros", icon: ShieldCheck },
+  "/perfil": { href: "/perfil", label: "Minha conta", category: "Sistema", icon: User },
+};
+
+function readStoredPaths(key: string): string[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(key);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function recordRecentPath(path: string): string[] {
+  if (typeof window === "undefined" || !SCREEN_CATALOG[path]) {
+    return readStoredPaths(RECENT_STORAGE_KEY);
+  }
+  const existing = readStoredPaths(RECENT_STORAGE_KEY).filter((p) => p !== path);
+  const next = [path, ...existing].slice(0, 6);
+  window.localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(next));
+  return next;
+}
 
 function applyTheme(mode: ThemeMode) {
   if (typeof window === "undefined") return;
@@ -92,6 +137,7 @@ export function AppShell({
   const router = useRouter();
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const userMenuRef = useRef<HTMLDivElement | null>(null);
+  const shortcutsMenuRef = useRef<HTMLDivElement | null>(null);
   const {
     user,
     loading,
@@ -108,6 +154,11 @@ export function AppShell({
   } = useAuth();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [shortcuts, setShortcuts] = useState<string[]>(() =>
+    readStoredPaths(SHORTCUTS_STORAGE_KEY),
+  );
+  const [recentPaths, setRecentPaths] = useState<string[]>(() => recordRecentPath(pathname));
   const [menuSearch, setMenuSearch] = useState("");
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
     cadastros: true,
@@ -153,6 +204,7 @@ export function AppShell({
         window.setTimeout(() => searchInputRef.current?.focus(), 0);
       } else if (event.key === "Escape") {
         setUserMenuOpen(false);
+        setShortcutsOpen(false);
       }
     }
     window.addEventListener("keydown", onKeyDown);
@@ -160,15 +212,37 @@ export function AppShell({
   }, [collapsed]);
 
   useEffect(() => {
-    if (!userMenuOpen) return;
+    if (!userMenuOpen && !shortcutsOpen) return;
     function onPointerDown(event: MouseEvent) {
-      if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (userMenuRef.current && !userMenuRef.current.contains(target)) {
         setUserMenuOpen(false);
+      }
+      if (shortcutsMenuRef.current && !shortcutsMenuRef.current.contains(target)) {
+        setShortcutsOpen(false);
       }
     }
     document.addEventListener("mousedown", onPointerDown);
     return () => document.removeEventListener("mousedown", onPointerDown);
-  }, [userMenuOpen]);
+  }, [userMenuOpen, shortcutsOpen]);
+
+  function toggleShortcut(href: string) {
+    setShortcuts((prev) => {
+      const next = prev.includes(href)
+        ? prev.filter((item) => item !== href)
+        : [href, ...prev];
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem(SHORTCUTS_STORAGE_KEY, JSON.stringify(next));
+      }
+      return next;
+    });
+  }
+
+  function handleOpenShortcuts() {
+    setRecentPaths(recordRecentPath(pathname));
+    setUserMenuOpen(false);
+    setShortcutsOpen((prev) => !prev);
+  }
 
   function handleSelectTheme(next: ThemeMode) {
     setTheme(next);
@@ -649,7 +723,184 @@ export function AppShell({
             )}
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            {/* Shortcuts / Bookmarks Popover */}
+            <div ref={shortcutsMenuRef} className="relative">
+              {(() => {
+                const currentMeta = SCREEN_CATALOG[pathname];
+                const isCurrentPinned = shortcuts.includes(pathname);
+                const pinnedItems = shortcuts
+                  .map((href) => SCREEN_CATALOG[href])
+                  .filter((m): m is ScreenMeta => Boolean(m));
+                const recentItems = recentPaths
+                  .filter((href) => !shortcuts.includes(href))
+                  .map((href) => SCREEN_CATALOG[href])
+                  .filter((m): m is ScreenMeta => Boolean(m));
+
+                return (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleOpenShortcuts}
+                      aria-haspopup="menu"
+                      aria-expanded={shortcutsOpen}
+                      aria-label="Atalhos e acessados recentemente"
+                      title="Atalhos"
+                      className={`flex h-8 w-8 items-center justify-center rounded-lg transition hover:bg-[var(--bg)] ${
+                        isCurrentPinned || shortcutsOpen
+                          ? "text-[var(--accent)]"
+                          : "text-[var(--ink2)] hover:text-[var(--accent)]"
+                      }`}
+                    >
+                      <Bookmark
+                        className="h-4 w-4"
+                        fill={isCurrentPinned ? "currentColor" : "none"}
+                        aria-hidden="true"
+                      />
+                    </button>
+
+                    {shortcutsOpen && (
+                      <div
+                        role="menu"
+                        aria-label="Atalhos e telas recentes"
+                        className="absolute right-0 z-50 mt-2 w-80 overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--paper)] shadow-xl"
+                      >
+                        {/* Current screen bar */}
+                        {currentMeta && (
+                          <div className="flex items-center justify-between gap-2 border-b border-[var(--line)] px-4 py-3 text-xs">
+                            <span className="truncate text-[var(--muted)]">
+                              Esta tela:{" "}
+                              <strong className="font-semibold text-[var(--ink)]">
+                                {currentMeta.label}
+                              </strong>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => toggleShortcut(currentMeta.href)}
+                              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 font-medium text-[var(--ink2)] transition hover:bg-[var(--nav-hover)] hover:text-[var(--ink)]"
+                            >
+                              {isCurrentPinned ? (
+                                <>
+                                  <BookmarkCheck className="h-3.5 w-3.5 text-[var(--accent)]" />
+                                  <span>Tirar dos atalhos</span>
+                                </>
+                              ) : (
+                                <>
+                                  <BookmarkPlus className="h-3.5 w-3.5 text-[var(--accent)]" />
+                                  <span>Adicionar aos atalhos</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        )}
+
+                        {/* ATALHOS */}
+                        <div className="border-b border-[var(--line)] p-2">
+                          <p className="px-2.5 pt-1 pb-1.5 text-[10px] font-semibold tracking-[0.12em] text-[var(--muted)] uppercase">
+                            Atalhos
+                          </p>
+                          {pinnedItems.length === 0 ? (
+                            <p className="px-2.5 py-2 text-xs text-[var(--muted)]">
+                              Nenhum atalho salvo ainda.
+                            </p>
+                          ) : (
+                            <div className="space-y-0.5">
+                              {pinnedItems.map((item) => {
+                                const ItemIcon = item.icon;
+                                return (
+                                  <div
+                                    key={item.href}
+                                    className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 transition hover:bg-[var(--nav-hover)]"
+                                  >
+                                    <Link
+                                      href={item.href}
+                                      onClick={() => setShortcutsOpen(false)}
+                                      className="flex min-w-0 flex-1 items-center gap-3"
+                                    >
+                                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent)]">
+                                        <ItemIcon className="h-4 w-4" aria-hidden="true" />
+                                      </span>
+                                      <span className="min-w-0 leading-tight">
+                                        <span className="block truncate text-xs font-semibold text-[var(--ink)]">
+                                          {item.label}
+                                        </span>
+                                        <span className="block truncate text-[11px] text-[var(--muted)]">
+                                          {item.category}
+                                        </span>
+                                      </span>
+                                    </Link>
+                                    <button
+                                      type="button"
+                                      onClick={() => toggleShortcut(item.href)}
+                                      aria-label={`Remover ${item.label} dos atalhos`}
+                                      className="rounded-md p-1 text-[var(--muted)] hover:bg-[var(--bg)] hover:text-[var(--ink)]"
+                                    >
+                                      <X className="h-3.5 w-3.5" />
+                                    </button>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* ACESSADOS RECENTEMENTE */}
+                        <div className="max-h-64 overflow-y-auto p-2">
+                          <p className="px-2.5 pt-1 pb-1.5 text-[10px] font-semibold tracking-[0.12em] text-[var(--muted)] uppercase">
+                            Acessados recentemente
+                          </p>
+                          {recentItems.length === 0 ? (
+                            <p className="px-2.5 py-2 text-xs text-[var(--muted)]">
+                              Navegue pelas telas para ver o histórico recente.
+                            </p>
+                          ) : (
+                            <div className="space-y-0.5">
+                              {recentItems.map((item) => {
+                                const ItemIcon = item.icon;
+                                return (
+                                  <div
+                                    key={item.href}
+                                    className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 transition hover:bg-[var(--nav-hover)]"
+                                  >
+                                    <Link
+                                      href={item.href}
+                                      onClick={() => setShortcutsOpen(false)}
+                                      className="flex min-w-0 flex-1 items-center gap-3"
+                                    >
+                                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--nav-hover)] text-[var(--ink2)]">
+                                        <ItemIcon className="h-4 w-4" aria-hidden="true" />
+                                      </span>
+                                      <span className="min-w-0 leading-tight">
+                                        <span className="block truncate text-xs font-semibold text-[var(--ink)]">
+                                          {item.label}
+                                        </span>
+                                        <span className="block truncate text-[11px] text-[var(--muted)]">
+                                          {item.category}
+                                        </span>
+                                      </span>
+                                    </Link>
+                                    <button
+                                      type="button"
+                                      onClick={() => toggleShortcut(item.href)}
+                                      aria-label={`Adicionar ${item.label} aos atalhos`}
+                                      title="Adicionar aos atalhos"
+                                      className="rounded-md p-1 text-[var(--muted)] hover:bg-[var(--bg)] hover:text-[var(--accent)]"
+                                    >
+                                      <BookmarkPlus className="h-3.5 w-3.5" />
+                                    </button>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
+            </div>
+
             <Link
               href="/comunicacao"
               aria-label="Ver avisos e comunicados"
