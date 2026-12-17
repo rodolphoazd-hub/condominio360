@@ -129,28 +129,28 @@ export default function DashboardPage() {
       value: data?.kpis.open_tickets ?? 0,
       help: "Solicitações aguardando conclusão",
       icon: MessageSquareText,
-      badge: "bg-[#E6F4F1] text-[#0F766E]",
+      badge: "bg-[var(--badge-teal-bg)] text-[var(--badge-teal-fg)]",
     },
     {
       label: "Chamados prioritários",
       value: data?.kpis.priority_tickets ?? 0,
       help: "Demandas classificadas como altas",
       icon: AlertCircle,
-      badge: "bg-[#FEF2F2] text-[#C64754]",
+      badge: "bg-[var(--badge-red-bg)] text-[var(--badge-red-fg)]",
     },
     {
       label: "Próximas reservas",
       value: data?.kpis.upcoming_reservations ?? 0,
       help: "Reservas ativas nos próximos dias",
       icon: CalendarDays,
-      badge: "bg-[#EFF6FF] text-[#2563EB]",
+      badge: "bg-[var(--badge-blue-bg)] text-[var(--badge-blue-fg)]",
     },
     {
       label: "Manutenções pendentes",
       value: data?.kpis.pending_maintenance ?? 0,
       help: "Atividades planejadas ou em execução",
       icon: Wrench,
-      badge: "bg-[#FFFBEB] text-[#D28A17]",
+      badge: "bg-[var(--badge-amber-bg)] text-[var(--badge-amber-fg)]",
     },
   ];
 
@@ -193,7 +193,7 @@ export default function DashboardPage() {
             type="button"
             disabled={isOffline}
             onClick={() => setTicketModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:opacity-95 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-fg)] transition hover:opacity-95 disabled:opacity-50"
           >
             <Plus className="h-3.5 w-3.5" />
             Abrir chamado
@@ -204,9 +204,9 @@ export default function DashboardPage() {
       {/* Onboarding / Implementation Banners */}
       {canManageMatrix && setupPct < 100 && (
         <div className="mb-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#CBE7E2] bg-[#EDF8F6] px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--banner-border)] bg-[var(--banner-bg)] px-4 py-3">
             <div className="flex items-center gap-3">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-[var(--accent)]">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--paper)] text-[var(--accent)] ring-1 ring-[var(--line)]">
                 <Rocket className="h-4 w-4" />
               </span>
               <div>
@@ -220,7 +220,7 @@ export default function DashboardPage() {
             </div>
             <Link
               href="/matriz"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-2 text-xs font-semibold text-white hover:opacity-95"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-fg)] hover:opacity-95"
             >
               Continuar a implantação
               <ArrowRight className="h-3.5 w-3.5" />
@@ -228,14 +228,14 @@ export default function DashboardPage() {
           </div>
 
           {!hasCondo && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#F5D08A] bg-[#FFF8EB] px-4 py-2.5">
-              <div className="flex items-center gap-2.5 text-xs font-medium text-[#92400E]">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--warn-border)] bg-[var(--warn-bg)] px-4 py-2.5">
+              <div className="flex items-center gap-2.5 text-xs font-medium text-[var(--warn-fg)]">
                 <AlertTriangle className="h-4 w-4 shrink-0" />
                 <span>Implantação incompleta — cadastre o condomínio e gere a matriz de unidades.</span>
               </div>
               <Link
                 href="/matriz"
-                className="rounded-lg border border-[#E5D5B5] bg-white px-3 py-1 text-xs font-medium text-[#111827] hover:bg-[#FAF5EB]"
+                className="rounded-lg border border-[var(--line)] bg-[var(--paper)] px-3 py-1 text-xs font-medium text-[var(--ink)] hover:border-[var(--accent)]"
               >
                 Resolver
               </Link>
@@ -330,7 +330,7 @@ export default function DashboardPage() {
               return (
                 <div key={row.key} className="grid grid-cols-[105px_1fr_24px] items-center gap-3">
                   <span className="text-xs text-[var(--ink2)]">{row.label}</span>
-                  <div className="h-2 overflow-hidden rounded-full bg-[#EDF2F1]">
+                  <div className="h-2 overflow-hidden rounded-full bg-[var(--track)]">
                     <div
                       className="h-full rounded-full bg-[var(--accent)] transition-all"
                       style={{ width: `${pct}%` }}

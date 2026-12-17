@@ -111,7 +111,7 @@ export default function ComunicacaoPage() {
             type="button"
             disabled={isOffline}
             onClick={() => setModalOpen(true)}
-            className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:opacity-95 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] shadow-xs transition hover:opacity-95 disabled:opacity-50"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             Novo comunicado
@@ -159,7 +159,7 @@ export default function ComunicacaoPage() {
                 className="flex flex-wrap items-start justify-between gap-4 py-5 sm:flex-nowrap"
               >
                 <div className="flex min-w-0 items-start gap-3.5">
-                  <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EEF3F8] text-[#486072]">
+                  <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--nav-hover)] text-[var(--ink2)]">
                     <Megaphone className="h-4 w-4" aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
@@ -171,7 +171,7 @@ export default function ComunicacaoPage() {
                         </span>
                       )}
                       {item.audience === "management" && (
-                        <span className="rounded-full bg-[#EEF3F8] px-2.5 py-0.5 text-[11px] font-medium text-[var(--ink2)]">
+                        <span className="rounded-full bg-[var(--nav-hover)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--ink2)]">
                           Gestão
                         </span>
                       )}

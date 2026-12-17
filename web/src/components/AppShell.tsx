@@ -1064,7 +1064,7 @@ export function AppShell({
         {isOffline && (
           <div
             role="alert"
-            className="flex items-center gap-2 border-b border-[#F5D08A] bg-[#FFF8EB] px-6 py-2 text-xs font-medium text-[#92400E]"
+            className="flex items-center gap-2 border-b border-[var(--warn-border)] bg-[var(--warn-bg)] px-6 py-2 text-xs font-medium text-[var(--warn-fg)]"
           >
             <WifiOff className="h-4 w-4 shrink-0" />
             <span>
@@ -1091,8 +1091,10 @@ export function AppShell({
         <div
           role="status"
           aria-live="polite"
-          className={`fixed right-4 bottom-4 left-4 z-50 rounded-xl px-4 py-3 text-sm font-medium text-white shadow-lg sm:left-auto sm:min-w-[280px] ${
-            toast.kind === "success" ? "bg-[var(--accent)]" : "bg-[var(--red)]"
+          className={`fixed right-4 bottom-4 left-4 z-50 rounded-xl px-4 py-3 text-sm font-medium shadow-lg sm:left-auto sm:min-w-[280px] ${
+            toast.kind === "success"
+              ? "bg-[var(--accent)] text-[var(--accent-fg)]"
+              : "bg-[var(--red)] text-white"
           }`}
         >
           {toast.text}

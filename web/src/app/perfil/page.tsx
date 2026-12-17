@@ -194,7 +194,7 @@ export default function PerfilPage() {
                   className="h-16 w-16 rounded-full object-cover ring-2 ring-[var(--accent-soft)]"
                 />
               ) : (
-                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#E1F1EE] text-xl font-bold text-[var(--accent)]">
+                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--accent-soft)] text-xl font-bold text-[var(--accent)]">
                   {userInitial}
                 </div>
               )}
@@ -296,7 +296,7 @@ export default function PerfilPage() {
                       Ativadas
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF2F1] px-2.5 py-1 text-xs font-semibold text-[var(--ink2)]">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--nav-hover)] px-2.5 py-1 text-xs font-semibold text-[var(--ink2)]">
                       <ShieldOff className="h-3.5 w-3.5" aria-hidden="true" />
                       Desativadas
                     </span>
@@ -315,7 +315,7 @@ export default function PerfilPage() {
                       type="button"
                       disabled={isOffline || busy2fa}
                       onClick={handleStartApp2FA}
-                      className="inline-flex items-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white transition hover:opacity-95 disabled:opacity-50"
+                      className="inline-flex items-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[var(--accent-fg)] transition hover:opacity-95 disabled:opacity-50"
                     >
                       <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
                       Ativar com aplicativo (recomendado)
