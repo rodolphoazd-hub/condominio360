@@ -553,7 +553,7 @@ export function AppShell({
                       aria-label={label}
                       className={`flex items-center justify-center rounded-xl p-2.5 transition ${
                         active
-                          ? "bg-[var(--nav-active-bg)] text-white shadow-[inset_3px_0_0_0_var(--nav-active-accent)]"
+                          ? "bg-[var(--nav-active-bg)] text-white"
                           : "text-[var(--nav-ink2)] hover:bg-[var(--nav-hover)] hover:text-white"
                       }`}
                     >
@@ -577,7 +577,7 @@ export function AppShell({
                       onClick={() => setDrawerOpen(false)}
                       className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] transition ${
                         active
-                          ? "bg-[var(--nav-active-bg)] font-semibold text-white shadow-[inset_3px_0_0_0_var(--nav-active-accent)]"
+                          ? "bg-[var(--nav-active-bg)] font-semibold text-white"
                           : "font-medium text-[var(--nav-ink2)] hover:bg-[var(--nav-hover)] hover:text-white"
                       }`}
                     >
@@ -603,7 +603,7 @@ export function AppShell({
                             key={`fav-${fav.href}`}
                             className={`group flex items-center justify-between gap-1 rounded-xl transition ${
                               active
-                                ? "bg-[var(--nav-active-bg)] text-white shadow-[inset_3px_0_0_0_var(--nav-active-accent)]"
+                                ? "bg-[var(--nav-active-bg)] text-white"
                                 : "text-[var(--nav-ink2)] hover:bg-[var(--nav-hover)] hover:text-white"
                             }`}
                           >
@@ -673,7 +673,7 @@ export function AppShell({
                                   key={`${group.key}-${label}`}
                                   className={`group flex items-center justify-between gap-1 rounded-lg transition ${
                                     active
-                                      ? "bg-[var(--nav-active-bg)] text-white shadow-[inset_3px_0_0_0_var(--nav-active-accent)]"
+                                      ? "bg-[var(--nav-active-bg)] text-white"
                                       : "text-[var(--nav-ink2)] hover:bg-[var(--nav-hover)] hover:text-white"
                                   }`}
                                 >
@@ -746,7 +746,7 @@ export function AppShell({
                                             key={`${sub.key}-${label}`}
                                             className={`group flex items-center justify-between gap-1 rounded-lg transition ${
                                               active
-                                                ? "bg-[var(--nav-active-bg)] text-white shadow-[inset_3px_0_0_0_var(--nav-active-accent)]"
+                                                ? "bg-[var(--nav-active-bg)] text-white"
                                                 : "text-[var(--nav-ink2)] hover:bg-[var(--nav-hover)] hover:text-white"
                                             }`}
                                           >
