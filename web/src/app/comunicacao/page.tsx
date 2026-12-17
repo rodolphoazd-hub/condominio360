@@ -5,14 +5,26 @@ import { Modal } from "@/components/Modal";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import type { Announcement } from "@/lib/types";
-import { Pin, Plus, Search } from "lucide-react";
+import { Megaphone, Plus, Search } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+
+const dateFormatter = new Intl.DateTimeFormat("pt-BR", {
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+});
+
+function formatDate(iso: string): string {
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return "";
+  return dateFormatter.format(parsed);
+}
 
 export default function ComunicacaoPage() {
   const { user, selectedCondominiumId, isManagement, isOffline, notify } = useAuth();
   const [items, setItems] = useState<Announcement[]>([]);
   const [query, setQuery] = useState("");
-  const [pinnedOnly, setPinnedOnly] = useState(false);
+  const [filterMode, setFilterMode] = useState<"all" | "pinned">("all");
   const [modalOpen, setModalOpen] = useState(false);
 
   const [condominiumId, setCondominiumId] = useState<number>(0);
@@ -28,12 +40,12 @@ export default function ComunicacaoPage() {
         params: {
           condominium_id: selectedCondominiumId ?? undefined,
           q: query || undefined,
-          pinned_only: pinnedOnly ? 1 : undefined,
+          pinned_only: filterMode === "pinned" ? 1 : undefined,
         },
       })
       .then((res) => setItems(res.data.data))
       .catch(() => setItems([]));
-  }, [user, selectedCondominiumId, query, pinnedOnly]);
+  }, [user, selectedCondominiumId, query, filterMode]);
 
   useEffect(() => {
     load();
@@ -63,77 +75,133 @@ export default function ComunicacaoPage() {
     }
   }
 
+  async function handleTogglePin(item: Announcement) {
+    try {
+      await api.patch(`/announcements/${item.id}`, { pinned: !item.pinned });
+      notify(
+        "success",
+        item.pinned ? "Comunicado desafixado." : "Comunicado fixado em destaque.",
+      );
+      load();
+    } catch {
+      notify("error", "Não foi possível atualizar o destaque do comunicado.");
+    }
+  }
+
   return (
-    <AppShell
-      title="Comunicação"
-      subtitle="Comunicados oficiais ordenados por destaque e data, com segmentação por público."
-      action={
-        isManagement ? (
+    <AppShell title="Comunicação">
+      {/* Page Header */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
+              <Megaphone className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <h2 className="text-2xl font-bold tracking-tight text-[var(--ink)] sm:text-[28px]">
+              Comunicação
+            </h2>
+          </div>
+          <p className="mt-1.5 text-sm text-[var(--ink2)]">
+            Comunicados oficiais, atualizações e mensagens para os moradores.
+          </p>
+        </div>
+
+        {isManagement && (
           <button
             type="button"
             disabled={isOffline}
             onClick={() => setModalOpen(true)}
-            className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white hover:opacity-95 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:opacity-95 disabled:opacity-50"
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="h-4 w-4" aria-hidden="true" />
             Novo comunicado
           </button>
-        ) : null
-      }
-    >
-      <div className="mb-5 flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[220px]">
-          <Search className="pointer-events-none absolute top-3 left-3.5 h-4 w-4 text-[var(--muted)]" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Pesquisar por título ou mensagem..."
-            className="w-full rounded-xl border border-[var(--line)] bg-[var(--paper)] py-2.5 pr-4 pl-10 text-sm focus:border-[var(--accent)] focus:outline-none"
-          />
-        </div>
-        <label className="inline-flex items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--paper)] px-3.5 py-2.5 text-sm text-[var(--ink2)]">
-          <input
-            type="checkbox"
-            checked={pinnedOnly}
-            onChange={(e) => setPinnedOnly(e.target.checked)}
-          />
-          Somente fixados
-        </label>
+        )}
       </div>
 
-      {items.length === 0 ? (
-        <div className="rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-10 text-center text-sm text-[var(--muted)]">
-          Nenhum comunicado encontrado para o filtro atual.
+      {/* Unified Card: Filter Bar + Announcements List */}
+      <section className="rounded-2xl border border-[var(--line)] bg-[var(--paper)] shadow-xs">
+        <div className="flex flex-wrap items-center gap-3 border-b border-[var(--line)] p-5">
+          <div className="relative w-full sm:w-72">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--muted)]"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Pesquisar comunicados..."
+              className="w-full rounded-xl border border-[var(--line)] bg-[var(--paper)] py-2 pr-3.5 pl-10 text-sm text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none"
+            />
+          </div>
+
+          <select
+            aria-label="Filtrar comunicados"
+            value={filterMode}
+            onChange={(e) => setFilterMode(e.target.value as "all" | "pinned")}
+            className="rounded-xl border border-[var(--line)] bg-[var(--paper)] px-3.5 py-2 text-sm text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
+          >
+            <option value="all">Todos os comunicados</option>
+            <option value="pinned">Somente em destaque</option>
+          </select>
         </div>
-      ) : (
-        <div className="space-y-3">
-          {items.map((item) => (
-            <article
-              key={item.id}
-              className="rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-5 shadow-xs"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  {item.pinned && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--accent)]">
-                      <Pin className="h-3 w-3" /> Fixado
-                    </span>
-                  )}
-                  <span className="rounded-full bg-[var(--bg)] px-2.5 py-0.5 text-xs font-medium text-[var(--ink2)]">
-                    {item.audience === "all" ? "Todos os moradores" : "Gestão interna"}
+
+        {items.length === 0 ? (
+          <div className="p-10 text-center text-sm text-[var(--muted)]">
+            Nenhum comunicado encontrado para o filtro atual.
+          </div>
+        ) : (
+          <ul className="divide-y divide-[var(--line)] px-5">
+            {items.map((item) => (
+              <li
+                key={item.id}
+                className="flex flex-wrap items-start justify-between gap-4 py-5 sm:flex-nowrap"
+              >
+                <div className="flex min-w-0 items-start gap-3.5">
+                  <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EEF3F8] text-[#486072]">
+                    <Megaphone className="h-4 w-4" aria-hidden="true" />
                   </span>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-sm font-semibold text-[var(--ink)]">{item.title}</h3>
+                      {item.pinned && (
+                        <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent)]">
+                          Destaque
+                        </span>
+                      )}
+                      {item.audience === "management" && (
+                        <span className="rounded-full bg-[#EEF3F8] px-2.5 py-0.5 text-[11px] font-medium text-[var(--ink2)]">
+                          Gestão
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1 text-xs leading-relaxed text-[var(--ink2)] sm:text-sm">
+                      {item.body}
+                    </p>
+                    <p className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-[var(--muted)]">
+                      <span>{item.condominium.name}</span>
+                      <span>Por {item.author.name}</span>
+                      <span>{formatDate(item.created_at)}</span>
+                    </p>
+                  </div>
                 </div>
-                <span className="text-xs text-[var(--muted)]">
-                  {item.condominium.name} · {item.author.name}
-                </span>
-              </div>
-              <h2 className="mt-2.5 text-base font-semibold text-[var(--ink)]">{item.title}</h2>
-              <p className="mt-1.5 text-sm text-[var(--ink2)]">{item.body}</p>
-            </article>
-          ))}
-        </div>
-      )}
+
+                {isManagement && (
+                  <button
+                    type="button"
+                    disabled={isOffline}
+                    onClick={() => handleTogglePin(item)}
+                    className="shrink-0 rounded-xl border border-[var(--line)] bg-[var(--paper)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:opacity-50"
+                  >
+                    {item.pinned ? "Desafixar" : "Fixar"}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <Modal open={modalOpen} title="Novo comunicado" onClose={() => setModalOpen(false)}>
         <form onSubmit={handleCreate} className="space-y-4">
@@ -187,7 +255,7 @@ export default function ComunicacaoPage() {
               checked={pinned}
               onChange={(e) => setPinned(e.target.checked)}
             />
-            Fixar comunicado no topo
+            Fixar comunicado em destaque
           </label>
           <div className="flex justify-end gap-2 pt-2">
             <button

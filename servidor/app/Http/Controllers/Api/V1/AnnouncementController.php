@@ -79,4 +79,27 @@ class AnnouncementController extends Controller
 
         return response()->json(['data' => $announcement], 201);
     }
+
+    public function update(Request $request, Announcement $announcement): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        if (! $user->isManagement()) {
+            return response()->json(['message' => 'Apenas gestão pode fixar ou desafixar comunicados.'], 403);
+        }
+
+        if (! $user->canSwitchCondominium() && (int) $announcement->condominium_id !== (int) $user->condominium_id) {
+            return response()->json(['message' => 'Acesso negado ao comunicado de outro condomínio.'], 403);
+        }
+
+        $validated = $request->validate([
+            'pinned' => ['required', 'boolean'],
+        ]);
+
+        $announcement->update(['pinned' => (bool) $validated['pinned']]);
+        $announcement->load(['condominium:id,name', 'author:id,name']);
+
+        return response()->json(['data' => $announcement]);
+    }
 }
