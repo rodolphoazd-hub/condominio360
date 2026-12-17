@@ -38,11 +38,49 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+const USER_CACHE_KEY = "condo360_user_cache";
+
+function readCachedUser(): AuthUser | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(USER_CACHE_KEY);
+    return raw ? (JSON.parse(raw) as AuthUser) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedUser(user: AuthUser | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (user) {
+      window.sessionStorage.setItem(USER_CACHE_KEY, JSON.stringify(user));
+    } else {
+      window.sessionStorage.removeItem(USER_CACHE_KEY);
+    }
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function resolveInitialCondominiumId(u: AuthUser | null): number | null {
+  if (!u) return null;
+  const canSwitch =
+    u.roles.includes("administrador") ||
+    (u.roles.includes("administradora_condominio") && !u.condominium);
+  return !canSwitch && u.condominium ? u.condominium.id : null;
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [loading, setLoading] = useState<boolean>(() => Boolean(getAccessToken()));
-  const [selectedCondominiumId, setSelectedCondominiumId] = useState<number | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(() =>
+    getAccessToken() ? readCachedUser() : null,
+  );
+  const [loading, setLoading] = useState<boolean>(() =>
+    Boolean(getAccessToken()) && !readCachedUser(),
+  );
+  const [selectedCondominiumId, setSelectedCondominiumId] = useState<number | null>(() =>
+    resolveInitialCondominiumId(getAccessToken() ? readCachedUser() : null),
+  );
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [isOffline, setIsOffline] = useState<boolean>(false);
 
@@ -77,15 +115,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .get<AuthUser>("/auth/me")
       .then((res) => {
         setUser(res.data);
-        const canSwitch =
-          res.data.roles.includes("administrador") ||
-          (res.data.roles.includes("administradora_condominio") && !res.data.condominium);
-        if (!canSwitch && res.data.condominium) {
-          setSelectedCondominiumId(res.data.condominium.id);
+        writeCachedUser(res.data);
+        const initialCondo = resolveInitialCondominiumId(res.data);
+        if (initialCondo !== null) {
+          setSelectedCondominiumId(initialCondo);
         }
       })
       .catch(() => {
         clearSessionTokens();
+        writeCachedUser(null);
         setUser(null);
       })
       .finally(() => setLoading(false));
@@ -99,15 +137,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }>("/auth/login", { email, password, device_name: "web" });
 
     setSessionTokens(res.data.access_token, res.data.notifications_token);
+    writeCachedUser(res.data.user);
     setUser(res.data.user);
-    const canSwitch =
-      res.data.user.roles.includes("administrador") ||
-      (res.data.user.roles.includes("administradora_condominio") && !res.data.user.condominium);
-    if (!canSwitch && res.data.user.condominium) {
-      setSelectedCondominiumId(res.data.user.condominium.id);
-    } else {
-      setSelectedCondominiumId(null);
-    }
+    setSelectedCondominiumId(resolveInitialCondominiumId(res.data.user));
   }, []);
 
   const loginWithCode = useCallback(async (email: string, code: string) => {
@@ -118,19 +150,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }>("/auth/resident-code/verify", { email, code, device_name: "web" });
 
     setSessionTokens(res.data.access_token, res.data.notifications_token);
+    writeCachedUser(res.data.user);
     setUser(res.data.user);
-    const canSwitch =
-      res.data.user.roles.includes("administrador") ||
-      (res.data.user.roles.includes("administradora_condominio") && !res.data.user.condominium);
-    if (!canSwitch && res.data.user.condominium) {
-      setSelectedCondominiumId(res.data.user.condominium.id);
-    } else {
-      setSelectedCondominiumId(null);
-    }
+    setSelectedCondominiumId(resolveInitialCondominiumId(res.data.user));
   }, []);
 
   const refreshUser = useCallback(async () => {
     const res = await api.get<AuthUser>("/auth/me");
+    writeCachedUser(res.data);
     setUser(res.data);
   }, []);
 
@@ -141,6 +168,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Ignore network errors on logout
     } finally {
       clearSessionTokens();
+      writeCachedUser(null);
       setUser(null);
       setSelectedCondominiumId(null);
     }

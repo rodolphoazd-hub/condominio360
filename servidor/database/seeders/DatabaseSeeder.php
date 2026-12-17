@@ -8,8 +8,6 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call([
-            Condo360Seeder::class,
-        ]);
+        // Papéis e permissões são criados via migration; nenhum dado mockado é inserido.
     }
 }

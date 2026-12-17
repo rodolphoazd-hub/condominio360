@@ -74,11 +74,6 @@ class User extends Authenticatable
             || ($this->isAdministradoraCondominio() && $this->condominium_id === null);
     }
 
-    public function canManageMatrix(): bool
-    {
-        return $this->hasAnyRole(['administrador', 'administradora_condominio']);
-    }
-
     public function isManagement(): bool
     {
         return $this->hasAnyRole(['administrador', 'administradora_condominio', 'sindico']);

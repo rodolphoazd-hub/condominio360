@@ -85,6 +85,34 @@ const RECENT_STORAGE_KEY = "condo360_recent_screens";
 const FAVORITES_STORAGE_KEY = "condo360_menu_favorites";
 const OPEN_GROUP_STORAGE_KEY = "condo360_open_group";
 const OPEN_SUBGROUP_STORAGE_KEY = "condo360_open_subgroup";
+const NOTIF_CACHE_STORAGE_KEY = "condo360_notif_cache";
+
+function readNotifCache(): { count: number; ts: number } {
+  if (typeof window === "undefined") return { count: 0, ts: 0 };
+  try {
+    const raw = window.sessionStorage.getItem(NOTIF_CACHE_STORAGE_KEY);
+    if (!raw) return { count: 0, ts: 0 };
+    const parsed = JSON.parse(raw) as { count?: unknown; ts?: unknown };
+    return {
+      count: typeof parsed.count === "number" ? parsed.count : 0,
+      ts: typeof parsed.ts === "number" ? parsed.ts : 0,
+    };
+  } catch {
+    return { count: 0, ts: 0 };
+  }
+}
+
+function writeNotifCache(count: number): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(
+      NOTIF_CACHE_STORAGE_KEY,
+      JSON.stringify({ count, ts: Date.now() }),
+    );
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 const ROUTE_TO_GROUP: Record<string, { group: string; subgroup?: string }> = {
   "/matriz": { group: "cadastros" },
@@ -223,7 +251,7 @@ export function AppShell({
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
+  const [unreadCount, setUnreadCount] = useState(() => readNotifCache().count);
   const [loadingNotifications, setLoadingNotifications] = useState(false);
   const [pushPermission, setPushPermission] = useState<NotificationPermission | "unsupported">(
     () => {
@@ -324,7 +352,9 @@ export function AppShell({
     try {
       const res = await api.get<{ unread_count: number; data: NotificationItem[] }>("/notifications");
       setNotifications(res.data.data ?? []);
-      setUnreadCount(res.data.unread_count ?? 0);
+      const count = res.data.unread_count ?? 0;
+      writeNotifCache(count);
+      setUnreadCount(count);
       const newestUnread = res.data.data?.find((item) => !item.read_at);
       if (newestUnread) {
         lastPushedIdRef.current = newestUnread.id;
@@ -347,7 +377,9 @@ export function AppShell({
         headers: pushToken ? { Authorization: `Bearer ${pushToken}` } : undefined,
       });
 
-      setUnreadCount(res.data.unread_count ?? 0);
+      const count = res.data.unread_count ?? 0;
+      writeNotifCache(count);
+      setUnreadCount(count);
 
       const latest = res.data.latest;
       if (latest && latest.id !== lastPushedIdRef.current) {
@@ -378,9 +410,11 @@ export function AppShell({
 
   useEffect(() => {
     if (!user || isOffline) return;
+    const elapsed = Date.now() - readNotifCache().ts;
+    const initialDelay = elapsed >= 25000 ? 400 : Math.max(400, 30000 - elapsed);
     const initialTimer = window.setTimeout(() => {
       void pollUnreadNotifications();
-    }, 0);
+    }, initialDelay);
     const intervalTimer = window.setInterval(() => {
       void pollUnreadNotifications();
     }, 30000);
@@ -410,7 +444,9 @@ export function AppShell({
       setUnreadCount((prev) => Math.max(0, prev - 1));
       try {
         const res = await api.patch<{ unread_count: number }>(`/notifications/${item.id}/read`);
-        setUnreadCount(res.data.unread_count ?? 0);
+        const count = res.data.unread_count ?? 0;
+      writeNotifCache(count);
+      setUnreadCount(count);
       } catch {
         // Keep optimistic UI state
       }
