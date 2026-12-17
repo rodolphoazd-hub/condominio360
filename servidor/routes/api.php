@@ -81,6 +81,7 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('api.v1.dashboard');
 
         Route::get('/announcements', [AnnouncementController::class, 'index'])->name('api.v1.announcements.index');
+        Route::get('/announcements/audience-preview', [AnnouncementController::class, 'audiencePreview'])->name('api.v1.announcements.audience-preview');
         Route::post('/announcements', [AnnouncementController::class, 'store'])->name('api.v1.announcements.store');
         Route::patch('/announcements/{announcement}', [AnnouncementController::class, 'update'])->name('api.v1.announcements.update');
 

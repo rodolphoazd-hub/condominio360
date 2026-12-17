@@ -97,8 +97,15 @@ export interface Announcement {
   condominium_id: number;
   title: string;
   body: string;
+  category?: string;
   audience: "all" | "management";
+  target_type?: "all" | "blocks" | "roles" | "management";
+  target_blocks?: string[] | null;
+  target_roles?: string[] | null;
+  channels?: string[] | null;
   pinned: boolean;
+  require_read_confirmation?: boolean;
+  scheduled_at?: string | null;
   created_at: string;
   condominium: { id: number; name: string };
   author: { id: number; name: string };
@@ -305,17 +312,34 @@ export interface PetItem {
 export interface CondominiumDetails {
   id: number;
   name: string;
+  short_name: string | null;
   code: string;
   city: string;
+  state: string | null;
+  zip_code: string | null;
+  ibge_code: string | null;
   cnpj: string | null;
+  building_type: "vertical" | "horizontal" | "misto" | "comercial";
+  municipal_registration: string | null;
+  land_area_m2: number | null;
   address: string | null;
+  contact_name: string | null;
   phone: string | null;
   email: string | null;
+  billing_due_day: number | null;
+  reserve_fund_percent: number | null;
+  individual_utilities: string[];
   convention_text: string | null;
   internal_rules_text: string | null;
   convention_updated_at: string | null;
+  created_at: string | null;
   units_count: number;
   common_areas_count: number;
+  floors_per_block: number | null;
+  units_per_floor: number | null;
+  sindico_name: string | null;
+  administradora_name: string | null;
+  blocks_summary: Array<{ block: string; units_count: number }>;
 }
 
 export interface AuditLogItem {

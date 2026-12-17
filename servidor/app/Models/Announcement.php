@@ -6,7 +6,21 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['condominium_id', 'author_id', 'title', 'body', 'audience', 'pinned'])]
+#[Fillable([
+    'condominium_id',
+    'author_id',
+    'title',
+    'body',
+    'category',
+    'audience',
+    'target_type',
+    'target_blocks',
+    'target_roles',
+    'channels',
+    'pinned',
+    'require_read_confirmation',
+    'scheduled_at',
+])]
 class Announcement extends Model
 {
     /** @return array<string, string> */
@@ -14,6 +28,11 @@ class Announcement extends Model
     {
         return [
             'pinned' => 'boolean',
+            'require_read_confirmation' => 'boolean',
+            'target_blocks' => 'array',
+            'target_roles' => 'array',
+            'channels' => 'array',
+            'scheduled_at' => 'datetime',
         ];
     }
 

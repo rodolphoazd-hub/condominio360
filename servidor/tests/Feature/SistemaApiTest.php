@@ -28,17 +28,32 @@ test('sistema permite editar condominio e convencao e registra auditoria real', 
         ->getJson('/api/v1/system/audit-logs')
         ->assertForbidden();
 
-    // Síndico atualiza dados do condomínio e a convenção
+    // Síndico atualiza dados completos do condomínio e a convenção
     $this->actingAs($sindico, 'sanctum')
         ->patchJson('/api/v1/system/condominium', [
             'name' => 'Parque Sorriso Residence',
+            'short_name' => 'Parque Sorriso',
             'city' => 'São Paulo',
+            'state' => 'sp',
+            'zip_code' => '01310-100',
+            'ibge_code' => '3550308',
             'cnpj' => '12.345.678/0001-99',
+            'building_type' => 'vertical',
+            'municipal_registration' => '987654-1',
+            'land_area_m2' => 4500.5,
             'address' => 'Av. Paulista, 1000',
+            'contact_name' => 'Maria Silva',
             'phone' => '(11) 3333-2222',
+            'email' => 'contato@parquesorriso.com.br',
+            'billing_due_day' => 10,
+            'reserve_fund_percent' => 10,
+            'individual_utilities' => ['agua', 'gas'],
         ])
         ->assertOk()
-        ->assertJsonPath('data.cnpj', '12.345.678/0001-99');
+        ->assertJsonPath('data.cnpj', '12.345.678/0001-99')
+        ->assertJsonPath('data.state', 'SP')
+        ->assertJsonPath('data.billing_due_day', 10)
+        ->assertJsonPath('data.individual_utilities', ['agua', 'gas']);
 
     $this->actingAs($sindico, 'sanctum')
         ->patchJson('/api/v1/system/convention', [

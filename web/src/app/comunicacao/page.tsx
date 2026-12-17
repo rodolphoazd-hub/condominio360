@@ -1,12 +1,12 @@
 "use client";
 
 import { AppShell } from "@/components/AppShell";
-import { Modal } from "@/components/Modal";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import type { Announcement } from "@/lib/types";
 import { Megaphone, Plus, Search } from "lucide-react";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
 
 const dateFormatter = new Intl.DateTimeFormat("pt-BR", {
   day: "2-digit",
@@ -26,13 +26,6 @@ export default function ComunicacaoPage() {
   const [items, setItems] = useState<Announcement[]>([]);
   const [query, setQuery] = useState("");
   const [filterMode, setFilterMode] = useState<"all" | "pinned">("all");
-  const [modalOpen, setModalOpen] = useState(false);
-
-  const [condominiumId, setCondominiumId] = useState<number>(0);
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
-  const [audience, setAudience] = useState<"all" | "management">("all");
-  const [pinned, setPinned] = useState(false);
 
   const load = useCallback(() => {
     if (!user) return;
@@ -51,30 +44,6 @@ export default function ComunicacaoPage() {
   useEffect(() => {
     load();
   }, [load]);
-
-  const effectiveCondominiumId =
-    condominiumId || selectedCondominiumId || user?.condominiums[0]?.id || 0;
-
-  async function handleCreate(event: FormEvent) {
-    event.preventDefault();
-    try {
-      await api.post("/announcements", {
-        condominium_id: effectiveCondominiumId,
-        title,
-        body,
-        audience,
-        pinned,
-      });
-      setModalOpen(false);
-      setTitle("");
-      setBody("");
-      setPinned(false);
-      notify("success", "Comunicado publicado com sucesso.");
-      load();
-    } catch {
-      notify("error", "Não foi possível publicar o comunicado.");
-    }
-  }
 
   async function handleTogglePin(item: Announcement) {
     try {
@@ -108,15 +77,13 @@ export default function ComunicacaoPage() {
         </div>
 
         {canManageAnnouncements && (
-          <button
-            type="button"
-            disabled={isOffline}
-            onClick={() => setModalOpen(true)}
-            className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] shadow-xs transition hover:opacity-95 disabled:opacity-50"
+          <Link
+            href="/comunicacao/novo"
+            className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] shadow-xs transition hover:opacity-95"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             Novo comunicado
-          </button>
+          </Link>
         )}
       </div>
 
@@ -171,6 +138,16 @@ export default function ComunicacaoPage() {
                           Destaque
                         </span>
                       )}
+                      {item.category && (
+                        <span className="rounded-full bg-[var(--track)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--ink2)]">
+                          {item.category}
+                        </span>
+                      )}
+                      {item.require_read_confirmation && (
+                        <span className="rounded-full bg-[var(--badge-blue-bg)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--badge-blue-fg)]">
+                          Confirmação de leitura
+                        </span>
+                      )}
                       {item.audience === "management" && (
                         <span className="rounded-full bg-[var(--track)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--ink2)]">
                           Gestão
@@ -203,78 +180,6 @@ export default function ComunicacaoPage() {
           </ul>
         )}
       </section>
-
-      <Modal open={modalOpen} title="Novo comunicado" onClose={() => setModalOpen(false)}>
-        <form onSubmit={handleCreate} className="space-y-4">
-          <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--ink2)]">Condomínio</label>
-            <select
-              value={effectiveCondominiumId}
-              onChange={(e) => setCondominiumId(Number(e.target.value))}
-              className="w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm"
-            >
-              {user?.condominiums.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--ink2)]">Público</label>
-            <select
-              value={audience}
-              onChange={(e) => setAudience(e.target.value as "all" | "management")}
-              className="w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm"
-            >
-              <option value="all">Todos os moradores</option>
-              <option value="management">Apenas gestão</option>
-            </select>
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--ink2)]">Título</label>
-            <input
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--ink2)]">Mensagem</label>
-            <textarea
-              required
-              rows={4}
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-              className="w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm"
-            />
-          </div>
-          <label className="flex items-center gap-2 text-sm text-[var(--ink2)]">
-            <input
-              type="checkbox"
-              checked={pinned}
-              onChange={(e) => setPinned(e.target.checked)}
-            />
-            Fixar comunicado em destaque
-          </label>
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setModalOpen(false)}
-              className="rounded-xl border border-[var(--line)] px-4 py-2 text-sm font-medium text-[var(--ink2)]"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              className="rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white"
-            >
-              Publicar
-            </button>
-          </div>
-        </form>
-      </Modal>
     </AppShell>
   );
 }
