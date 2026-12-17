@@ -4,8 +4,10 @@ import { useAuth } from "@/lib/auth-context";
 import { ROLE_LABELS, type RoleName } from "@/lib/types";
 import {
   Bell,
+  BookOpen,
   Building2,
   CalendarDays,
+  Check,
   ChevronDown,
   ChevronRight,
   Folder,
@@ -13,17 +15,23 @@ import {
   Grid3x3,
   KeyRound,
   LayoutGrid,
+  LogOut,
   Megaphone,
   Menu,
   MessageSquareText,
+  Monitor,
+  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
   Settings,
   ShieldCheck,
   Sparkles,
+  Sun,
   User,
+  UserCog,
   Users,
+  Wallet,
   WifiOff,
   Wrench,
   X,
@@ -55,7 +63,19 @@ interface NavGroup {
   subgroups?: NavSubGroup[];
 }
 
+type ThemeMode = "light" | "dark" | "system";
+
 const SIDEBAR_STORAGE_KEY = "condo360_sidebar_collapsed";
+const THEME_STORAGE_KEY = "condo360_theme";
+
+function applyTheme(mode: ThemeMode) {
+  if (typeof window === "undefined") return;
+  const prefersDark =
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-color-scheme: dark)").matches;
+  const shouldBeDark = mode === "dark" || (mode === "system" && prefersDark);
+  document.documentElement.classList.toggle("dark", shouldBeDark);
+}
 
 export function AppShell({
   title,
@@ -71,6 +91,7 @@ export function AppShell({
   const pathname = usePathname();
   const router = useRouter();
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const userMenuRef = useRef<HTMLDivElement | null>(null);
   const {
     user,
     loading,
@@ -81,9 +102,12 @@ export function AppShell({
     hasPermission,
     selectedCondominiumId,
     setSelectedCondominiumId,
+    logout,
+    notify,
     toast,
   } = useAuth();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [menuSearch, setMenuSearch] = useState("");
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
     cadastros: true,
@@ -96,6 +120,21 @@ export function AppShell({
     if (typeof window === "undefined") return false;
     return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === "1";
   });
+  const [theme, setTheme] = useState<ThemeMode>(() => {
+    if (typeof window === "undefined") return "light";
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === "dark" || saved === "light" || saved === "system") return saved;
+    return "light";
+  });
+
+  useEffect(() => {
+    applyTheme(theme);
+    if (theme !== "system" || typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const listener = () => applyTheme("system");
+    mq.addEventListener("change", listener);
+    return () => mq.removeEventListener("change", listener);
+  }, [theme]);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -112,11 +151,39 @@ export function AppShell({
           window.localStorage.setItem(SIDEBAR_STORAGE_KEY, "0");
         }
         window.setTimeout(() => searchInputRef.current?.focus(), 0);
+      } else if (event.key === "Escape") {
+        setUserMenuOpen(false);
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [collapsed]);
+
+  useEffect(() => {
+    if (!userMenuOpen) return;
+    function onPointerDown(event: MouseEvent) {
+      if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) {
+        setUserMenuOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
+  }, [userMenuOpen]);
+
+  function handleSelectTheme(next: ThemeMode) {
+    setTheme(next);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(THEME_STORAGE_KEY, next);
+    }
+    applyTheme(next);
+  }
+
+  async function handleLogout() {
+    setUserMenuOpen(false);
+    await logout();
+    notify("success", "Sessão encerrada.");
+    router.replace("/login");
+  }
 
   function toggleCollapsed() {
     setCollapsed((prev) => {
@@ -261,7 +328,7 @@ export function AppShell({
   function renderSidebar(isIconOnly: boolean, isMobileDrawer: boolean) {
     return (
       <div
-        className={`flex min-h-full flex-col justify-between bg-[#F3F7F6] text-[var(--ink)] transition-all duration-200 ${
+        className={`flex min-h-full flex-col justify-between bg-[var(--nav)] text-[var(--ink)] transition-all duration-200 ${
           isIconOnly ? "px-2.5 py-3.5" : "px-3.5 py-3.5"
         }`}
       >
@@ -277,11 +344,11 @@ export function AppShell({
               title={isIconOnly ? "Condo360" : undefined}
               className="flex items-center gap-2.5"
             >
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--accent)] text-white">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--accent)] text-[#0B1110] dark:text-[#0B1110] [&>svg]:text-white dark:[&>svg]:text-[#0B1110]">
                 <Building2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
               </span>
               {!isIconOnly && (
-                <span className="text-[16px] font-bold tracking-tight text-[#111827]">
+                <span className="text-[16px] font-bold tracking-tight text-[var(--ink)]">
                   Condo360
                 </span>
               )}
@@ -292,7 +359,7 @@ export function AppShell({
                 type="button"
                 onClick={() => setDrawerOpen(false)}
                 aria-label="Fechar menu"
-                className="rounded-lg p-1.5 text-[var(--muted)] hover:bg-[#E5ECEB] hover:text-[var(--ink)] lg:hidden"
+                className="rounded-lg p-1.5 text-[var(--muted)] hover:bg-[var(--nav-hover)] hover:text-[var(--ink)] lg:hidden"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -303,7 +370,7 @@ export function AppShell({
                   onClick={toggleCollapsed}
                   aria-label="Recolher menu lateral"
                   title="Recolher menu"
-                  className="rounded-lg p-1.5 text-[var(--muted)] transition hover:bg-[#E5ECEB] hover:text-[var(--ink)]"
+                  className="rounded-lg p-1.5 text-[var(--muted)] transition hover:bg-[var(--nav-hover)] hover:text-[var(--ink)]"
                 >
                   <PanelLeftClose className="h-4 w-4" />
                 </button>
@@ -324,9 +391,9 @@ export function AppShell({
                 value={menuSearch}
                 onChange={(e) => setMenuSearch(e.target.value)}
                 placeholder="Buscar no menu"
-                className="w-full rounded-lg border border-[#DCE6E4] bg-white py-1.5 pr-11 pl-8 text-xs text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none"
+                className="w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] py-1.5 pr-11 pl-8 text-xs text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none"
               />
-              <span className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded border border-[#E5ECEB] bg-[#F8FAFA] px-1.5 py-0.5 text-[10px] font-medium text-[var(--muted)]">
+              <span className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded border border-[var(--line)] bg-[var(--bg)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--muted)]">
                 Ctrl K
               </span>
             </div>
@@ -346,8 +413,8 @@ export function AppShell({
                       aria-label={label}
                       className={`flex items-center justify-center rounded-lg p-2.5 transition ${
                         active
-                          ? "bg-[#E1F1EE] text-[var(--accent)]"
-                          : "text-[#4B5563] hover:bg-[#E7F0EE] hover:text-[#111827]"
+                          ? "bg-[var(--accent-soft)] text-[var(--accent)]"
+                          : "text-[var(--ink2)] hover:bg-[var(--nav-hover)] hover:text-[var(--ink)]"
                       }`}
                     >
                       <Icon className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden="true" />
@@ -366,8 +433,8 @@ export function AppShell({
                       onClick={() => setDrawerOpen(false)}
                       className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] transition ${
                         active
-                          ? "bg-[#E1F1EE] font-semibold text-[var(--accent)]"
-                          : "font-medium text-[#374151] hover:bg-[#E7F0EE] hover:text-[#111827]"
+                          ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent)]"
+                          : "font-medium text-[var(--ink2)] hover:bg-[var(--nav-hover)] hover:text-[var(--ink)]"
                       }`}
                     >
                       {Icon && <Icon className="h-4 w-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />}
@@ -376,7 +443,7 @@ export function AppShell({
                   );
                 })}
 
-                <div className="my-2.5 border-t border-[#E3ECEA]" />
+                <div className="my-2.5 border-t border-[var(--line)]" />
 
                 <div className="space-y-1">
                   {visibleGroups.map((group) => {
@@ -394,21 +461,21 @@ export function AppShell({
                           type="button"
                           onClick={() => toggleGroup(group.key)}
                           aria-expanded={isOpen}
-                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-[#374151] transition hover:bg-[#E7F0EE] hover:text-[#111827]"
+                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-[var(--ink2)] transition hover:bg-[var(--nav-hover)] hover:text-[var(--ink)]"
                         >
                           <span className="flex items-center gap-2.5">
-                            <GroupIcon className="h-4 w-4 text-[#6B7280]" strokeWidth={1.7} />
+                            <GroupIcon className="h-4 w-4 text-[var(--muted)]" strokeWidth={1.7} />
                             <span>{group.label}</span>
                           </span>
                           {isOpen ? (
-                            <ChevronDown className="h-3.5 w-3.5 text-[#9CA3AF]" />
+                            <ChevronDown className="h-3.5 w-3.5 text-[var(--muted)]" />
                           ) : (
-                            <ChevronRight className="h-3.5 w-3.5 text-[#9CA3AF]" />
+                            <ChevronRight className="h-3.5 w-3.5 text-[var(--muted)]" />
                           )}
                         </button>
 
                         {isOpen && (
-                          <div className="mt-0.5 ml-4 space-y-0.5 border-l border-[#DCE6E4] pl-2.5">
+                          <div className="mt-0.5 ml-4 space-y-0.5 border-l border-[var(--line)] pl-2.5">
                             {group.items.map(({ href, label, icon: Icon }) => {
                               const active = pathname === href;
                               return (
@@ -418,8 +485,8 @@ export function AppShell({
                                   onClick={() => setDrawerOpen(false)}
                                   className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-[12px] transition ${
                                     active
-                                      ? "bg-[#E1F1EE] font-semibold text-[var(--accent)]"
-                                      : "font-medium text-[#4B5563] hover:bg-[#E7F0EE] hover:text-[#111827]"
+                                      ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent)]"
+                                      : "font-medium text-[var(--ink2)] hover:bg-[var(--nav-hover)] hover:text-[var(--ink)]"
                                   }`}
                                 >
                                   {Icon && (
@@ -430,7 +497,6 @@ export function AppShell({
                               );
                             })}
 
-                            {/* Nested Submenus (e.g., Mais cadastros) */}
                             {(group.subgroups ?? []).map((sub) => {
                               const subOpen = q ? true : (openGroups[sub.key] ?? true);
                               const SubIcon = sub.icon;
@@ -440,21 +506,21 @@ export function AppShell({
                                     type="button"
                                     onClick={() => toggleGroup(sub.key)}
                                     aria-expanded={subOpen}
-                                    className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-[12px] font-medium text-[#4B5563] transition hover:bg-[#E7F0EE] hover:text-[#111827]"
+                                    className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-[12px] font-medium text-[var(--ink2)] transition hover:bg-[var(--nav-hover)] hover:text-[var(--ink)]"
                                   >
                                     <span className="flex items-center gap-2">
-                                      <SubIcon className="h-3.5 w-3.5 text-[#6B7280]" strokeWidth={1.7} />
+                                      <SubIcon className="h-3.5 w-3.5 text-[var(--muted)]" strokeWidth={1.7} />
                                       <span>{sub.label}</span>
                                     </span>
                                     {subOpen ? (
-                                      <ChevronDown className="h-3 w-3 text-[#9CA3AF]" />
+                                      <ChevronDown className="h-3 w-3 text-[var(--muted)]" />
                                     ) : (
-                                      <ChevronRight className="h-3 w-3 text-[#9CA3AF]" />
+                                      <ChevronRight className="h-3 w-3 text-[var(--muted)]" />
                                     )}
                                   </button>
 
                                   {subOpen && (
-                                    <div className="mt-0.5 ml-3 space-y-0.5 border-l border-[#DCE6E4] pl-2.5">
+                                    <div className="mt-0.5 ml-3 space-y-0.5 border-l border-[var(--line)] pl-2.5">
                                       {sub.items.map(({ href, label }) => {
                                         const active = pathname === href;
                                         return (
@@ -464,8 +530,8 @@ export function AppShell({
                                             onClick={() => setDrawerOpen(false)}
                                             className={`block rounded-lg px-2 py-1 text-[11.5px] transition ${
                                               active
-                                                ? "bg-[#E1F1EE] font-semibold text-[var(--accent)]"
-                                                : "font-medium text-[#4B5563] hover:bg-[#E7F0EE] hover:text-[#111827]"
+                                                ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent)]"
+                                                : "font-medium text-[var(--ink2)] hover:bg-[var(--nav-hover)] hover:text-[var(--ink)]"
                                             }`}
                                           >
                                             {label}
@@ -489,23 +555,23 @@ export function AppShell({
         </div>
 
         {/* Bottom area */}
-        <div className="mt-4 border-t border-[#E3ECEA] pt-3">
+        <div className="mt-4 border-t border-[var(--line)] pt-3">
           {!isMobileDrawer && isIconOnly ? (
             <button
               type="button"
               onClick={toggleCollapsed}
               aria-label="Expandir menu lateral"
               title="Expandir menu"
-              className="mx-auto flex w-full items-center justify-center rounded-lg border border-[#DCE6E4] bg-white p-2 text-[var(--accent)] transition hover:bg-[#E1F1EE]"
+              className="mx-auto flex w-full items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--paper)] p-2 text-[var(--accent)] transition hover:bg-[var(--accent-soft)]"
             >
               <PanelLeftOpen className="h-4 w-4" />
             </button>
           ) : (
             !isIconOnly && (
-              <div className="flex items-start gap-2 rounded-lg px-2 py-1 text-[11px] leading-snug text-[#6B7280]">
+              <div className="flex items-start gap-2 rounded-lg px-2 py-1 text-[11px] leading-snug text-[var(--muted)]">
                 <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
                 <span>
-                  <strong className="font-semibold text-[#374151]">Condo360</strong> · Gestão
+                  <strong className="font-semibold text-[var(--ink2)]">Condo360</strong> · Gestão
                   condominial inteligente.
                 </span>
               </div>
@@ -521,11 +587,11 @@ export function AppShell({
       {/* Desktop Sidebar */}
       <aside
         data-collapsed={collapsed ? "true" : "false"}
-        className={`hidden shrink-0 border-r border-[#E3ECEA] bg-[#F3F7F6] transition-[width] duration-200 lg:block ${
+        className={`hidden shrink-0 border-r border-[var(--line)] bg-[var(--nav)] transition-[width] duration-200 lg:block ${
           collapsed ? "w-[68px]" : "w-[236px]"
         }`}
       >
-        <div className="sticky top-0 h-dvh overflow-y-auto bg-[#F3F7F6]">
+        <div className="sticky top-0 h-dvh overflow-y-auto bg-[var(--nav)]">
           {renderSidebar(collapsed, false)}
         </div>
       </aside>
@@ -533,12 +599,12 @@ export function AppShell({
       {/* Mobile/Tablet Drawer */}
       {drawerOpen && (
         <div
-          className="fixed inset-0 z-40 flex bg-[#111827]/40 backdrop-blur-[1px] lg:hidden"
+          className="fixed inset-0 z-40 flex bg-black/45 backdrop-blur-[1px] lg:hidden"
           onClick={(e) => {
             if (e.target === e.currentTarget) setDrawerOpen(false);
           }}
         >
-          <aside className="h-dvh w-[250px] max-w-[85vw] overflow-y-auto border-r border-[#E3ECEA] bg-[#F3F7F6]">
+          <aside className="h-dvh w-[250px] max-w-[85vw] overflow-y-auto border-r border-[var(--line)] bg-[var(--nav)]">
             {renderSidebar(false, true)}
           </aside>
         </div>
@@ -546,7 +612,7 @@ export function AppShell({
 
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Clean White Topbar */}
+        {/* Topbar */}
         <header className="sticky top-0 z-20 flex h-[56px] items-center justify-between gap-3 border-b border-[var(--line)] bg-[var(--paper)] px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
             <button
@@ -583,7 +649,7 @@ export function AppShell({
             )}
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             <Link
               href="/comunicacao"
               aria-label="Ver avisos e comunicados"
@@ -594,29 +660,153 @@ export function AppShell({
               <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[var(--red)]" />
             </Link>
 
-            <Link
-              href="/perfil"
-              className="flex items-center gap-2.5 rounded-lg px-2 py-1 transition hover:bg-[var(--bg)]"
-            >
-              {currentUser.avatar_url ? (
-                /* eslint-disable-next-line @next/next/no-img-element */
-                <img
-                  src={currentUser.avatar_url}
-                  alt={currentUser.name}
-                  className="h-8 w-8 rounded-full object-cover ring-1 ring-[var(--line)]"
-                />
-              ) : (
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E1F1EE] text-xs font-bold text-[var(--accent)]">
-                  {userInitial}
+            {/* User Account Dropdown Trigger + Popover */}
+            <div ref={userMenuRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setUserMenuOpen((prev) => !prev)}
+                aria-haspopup="menu"
+                aria-expanded={userMenuOpen}
+                aria-label="Menu do usuário"
+                className="flex items-center gap-2.5 rounded-lg px-2 py-1 transition hover:bg-[var(--bg)]"
+              >
+                {currentUser.avatar_url ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={currentUser.avatar_url}
+                    alt={currentUser.name}
+                    className="h-8 w-8 rounded-full object-cover ring-1 ring-[var(--line)]"
+                  />
+                ) : (
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--accent-soft)] text-xs font-bold text-[var(--accent)]">
+                    {userInitial}
+                  </span>
+                )}
+                <span className="hidden text-left leading-tight sm:block">
+                  <span className="block text-xs font-semibold text-[var(--ink)]">
+                    {currentUser.name}
+                  </span>
+                  <span className="block text-[11px] text-[var(--muted)]">{primaryRole}</span>
                 </span>
+              </button>
+
+              {userMenuOpen && (
+                <div
+                  role="menu"
+                  aria-label="Opções da conta"
+                  className="absolute right-0 z-50 mt-2 w-64 overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--paper)] shadow-xl"
+                >
+                  {/* Header with user info */}
+                  <div className="flex items-center gap-3 border-b border-[var(--line)] px-4 py-3.5">
+                    {currentUser.avatar_url ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={currentUser.avatar_url}
+                        alt={currentUser.name}
+                        className="h-10 w-10 shrink-0 rounded-full object-cover ring-1 ring-[var(--line)]"
+                      />
+                    ) : (
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-sm font-bold text-[var(--accent)]">
+                        {userInitial}
+                      </span>
+                    )}
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-[var(--ink)]">
+                        {currentUser.name}
+                      </p>
+                      <p className="truncate text-xs text-[var(--muted)]">{currentUser.email}</p>
+                      <p className="truncate text-[11px] text-[var(--muted)]">
+                        {primaryRole}
+                        {activeCondoName ? ` · ${activeCondoName}` : ""}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Account links */}
+                  <div className="border-b border-[var(--line)] p-1.5">
+                    <Link
+                      href="/perfil"
+                      role="menuitem"
+                      onClick={() => setUserMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[var(--ink2)] transition hover:bg-[var(--nav-hover)] hover:text-[var(--ink)]"
+                    >
+                      <UserCog className="h-4 w-4 text-[var(--muted)]" aria-hidden="true" />
+                      <span>Minha conta</span>
+                    </Link>
+
+                    <Link
+                      href="/perfil"
+                      role="menuitem"
+                      onClick={() => {
+                        setUserMenuOpen(false);
+                        notify("success", "Plano Condo360 ativo para sua organização.");
+                      }}
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[var(--ink2)] transition hover:bg-[var(--nav-hover)] hover:text-[var(--ink)]"
+                    >
+                      <Wallet className="h-4 w-4 text-[var(--muted)]" aria-hidden="true" />
+                      <span>Meu plano</span>
+                    </Link>
+
+                    <Link
+                      href="/documentos"
+                      role="menuitem"
+                      onClick={() => setUserMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[var(--ink2)] transition hover:bg-[var(--nav-hover)] hover:text-[var(--ink)]"
+                    >
+                      <BookOpen className="h-4 w-4 text-[var(--muted)]" aria-hidden="true" />
+                      <span>Central de ajuda</span>
+                    </Link>
+                  </div>
+
+                  {/* Theme Switcher */}
+                  <div className="border-b border-[var(--line)] p-1.5">
+                    <p className="px-3 pt-1 pb-1.5 text-[11px] font-medium text-[var(--muted)]">
+                      Tema
+                    </p>
+                    {(
+                      [
+                        { mode: "light", label: "Claro", icon: Sun },
+                        { mode: "dark", label: "Escuro", icon: Moon },
+                        { mode: "system", label: "Seguir o sistema", icon: Monitor },
+                      ] as const
+                    ).map(({ mode, label, icon: Icon }) => {
+                      const selected = theme === mode;
+                      return (
+                        <button
+                          key={mode}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={selected}
+                          onClick={() => handleSelectTheme(mode)}
+                          className="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-xs font-medium text-[var(--ink2)] transition hover:bg-[var(--nav-hover)] hover:text-[var(--ink)]"
+                        >
+                          <span className="flex items-center gap-2.5">
+                            <Icon className="h-4 w-4 text-[var(--muted)]" aria-hidden="true" />
+                            <span>{label}</span>
+                          </span>
+                          {selected && (
+                            <Check className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Logout */}
+                  <div className="p-1.5">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={handleLogout}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[var(--ink2)] transition hover:bg-[var(--nav-hover)] hover:text-[var(--red)]"
+                    >
+                      <LogOut className="h-4 w-4 text-[var(--muted)]" aria-hidden="true" />
+                      <span>Sair</span>
+                    </button>
+                  </div>
+                </div>
               )}
-              <span className="hidden text-left leading-tight sm:block">
-                <span className="block text-xs font-semibold text-[var(--ink)]">
-                  {currentUser.name}
-                </span>
-                <span className="block text-[11px] text-[var(--muted)]">{primaryRole}</span>
-              </span>
-            </Link>
+            </div>
           </div>
         </header>
 

@@ -2,6 +2,7 @@
 
 :root {
   --nav: #F3F7F6;
+  --nav-hover: #E7F0EE;
   --ink: #111827;
   --ink2: #4B5563;
   --muted: #6B7280;
@@ -13,6 +14,22 @@
   --red: #C64754;
   --amber: #D28A17;
   --green: #0F766E;
+}
+
+html.dark {
+  --nav: #0E1615;
+  --nav-hover: #172523;
+  --ink: #F1F5F4;
+  --ink2: #B6C7C3;
+  --muted: #7F9691;
+  --bg: #0B1110;
+  --paper: #111B19;
+  --accent: #2DD4BF;
+  --accent-soft: #16302C;
+  --line: #1F302D;
+  --red: #F87171;
+  --amber: #FBBF24;
+  --green: #2DD4BF;
 }
 
 body {

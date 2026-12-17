@@ -68,4 +68,23 @@ describe("AppShell sidebar design and collapse", () => {
 
     expect(screen.getByPlaceholderText("Buscar no menu")).toBeInTheDocument();
   });
+
+  it("abre o menu abaixo do nome do usuário com opções de conta, tema e sair", async () => {
+    const user = userEvent.setup();
+    render(
+      <AppShell title="Painel">
+        <div>Conteúdo</div>
+      </AppShell>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Menu do usuário" }));
+
+    expect(screen.getByRole("menuitem", { name: "Minha conta" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Meu plano" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Central de ajuda" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Sair" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("menuitemradio", { name: "Escuro" }));
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
+  });
 });
