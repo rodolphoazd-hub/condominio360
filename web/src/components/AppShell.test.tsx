@@ -42,33 +42,30 @@ describe("AppShell sidebar design and collapse", () => {
     window.localStorage.clear();
   });
 
-  it("exibe seções do menu lateral e recolhe para modo somente ícone", async () => {
+  it("exibe grupos do menu lateral e recolhe para modo somente ícone", async () => {
     const user = userEvent.setup();
     render(
-      <AppShell title="Visão geral">
+      <AppShell title="Painel">
         <div>Conteúdo</div>
       </AppShell>,
     );
 
-    expect(screen.getByText("Condo360")).toBeInTheDocument();
-    expect(screen.getByText("Gestão Inteligente")).toBeInTheDocument();
-    expect(screen.getByText("Painel de controle")).toBeInTheDocument();
-    expect(screen.getByText("Conta")).toBeInTheDocument();
+    expect(screen.getAllByText("Condo360").length).toBeGreaterThan(0);
+    expect(screen.getByPlaceholderText("Buscar no menu")).toBeInTheDocument();
+    expect(screen.getByText("Cadastros")).toBeInTheDocument();
+    expect(screen.getByText("Mais cadastros")).toBeInTheDocument();
+    expect(screen.getByText("Convivência")).toBeInTheDocument();
+    expect(screen.getByText("Operação")).toBeInTheDocument();
 
     const collapseBtn = screen.getByRole("button", { name: "Recolher menu lateral" });
     await user.click(collapseBtn);
 
-    expect(screen.queryByText("Painel de controle")).not.toBeInTheDocument();
-    expect(screen.queryByText("Gestão Inteligente")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Visão geral" })).toHaveAttribute(
-      "title",
-      "Visão geral",
-    );
+    expect(screen.queryByPlaceholderText("Buscar no menu")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Painel" })).toHaveAttribute("title", "Painel");
 
     const expandBtn = screen.getByRole("button", { name: "Expandir menu lateral" });
     await user.click(expandBtn);
 
-    expect(screen.getByText("Painel de controle")).toBeInTheDocument();
-    expect(screen.getByText("Conta")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Buscar no menu")).toBeInTheDocument();
   });
 });

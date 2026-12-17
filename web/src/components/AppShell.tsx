@@ -6,16 +6,24 @@ import {
   Bell,
   Building2,
   CalendarDays,
-  ChevronLeft,
+  ChevronDown,
   ChevronRight,
   Folder,
+  FolderOpen,
   Grid3x3,
+  KeyRound,
   LayoutGrid,
   Megaphone,
   Menu,
   MessageSquareText,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Search,
+  Settings,
   ShieldCheck,
+  Sparkles,
   User,
+  Users,
   WifiOff,
   Wrench,
   X,
@@ -23,23 +31,29 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
-interface NavItem {
+interface NavLeaf {
   href: string;
   label: string;
-  icon: LucideIcon;
+  icon?: LucideIcon;
   permission?: string;
 }
 
-const mainNavItems: NavItem[] = [
-  { href: "/dashboard", label: "Visão geral", icon: LayoutGrid },
-  { href: "/comunicacao", label: "Comunicação", icon: Megaphone, permission: "announcements.view" },
-  { href: "/chamados", label: "Chamados", icon: MessageSquareText, permission: "tickets.view" },
-  { href: "/reservas", label: "Reservas", icon: CalendarDays, permission: "reservations.view" },
-  { href: "/documentos", label: "Documentos", icon: Folder, permission: "documents.view" },
-  { href: "/manutencao", label: "Manutenção", icon: Wrench, permission: "maintenance.view" },
-];
+interface NavSubGroup {
+  key: string;
+  label: string;
+  icon: LucideIcon;
+  items: NavLeaf[];
+}
+
+interface NavGroup {
+  key: string;
+  label: string;
+  icon: LucideIcon;
+  items: NavLeaf[];
+  subgroups?: NavSubGroup[];
+}
 
 const SIDEBAR_STORAGE_KEY = "condo360_sidebar_collapsed";
 
@@ -56,6 +70,7 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const {
     user,
     loading,
@@ -69,6 +84,14 @@ export function AppShell({
     toast,
   } = useAuth();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [menuSearch, setMenuSearch] = useState("");
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
+    cadastros: true,
+    mais_cadastros: true,
+    convivencia: true,
+    operacao: true,
+    sistema: false,
+  });
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
     return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === "1";
@@ -80,6 +103,21 @@ export function AppShell({
     }
   }, [loading, user, router]);
 
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        if (collapsed) {
+          setCollapsed(false);
+          window.localStorage.setItem(SIDEBAR_STORAGE_KEY, "0");
+        }
+        window.setTimeout(() => searchInputRef.current?.focus(), 0);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [collapsed]);
+
   function toggleCollapsed() {
     setCollapsed((prev) => {
       const next = !prev;
@@ -88,6 +126,10 @@ export function AppShell({
       }
       return next;
     });
+  }
+
+  function toggleGroup(key: string) {
+    setOpenGroups((prev) => ({ ...prev, [key]: !prev[key] }));
   }
 
   if (loading || !user) {
@@ -99,183 +141,375 @@ export function AppShell({
   }
 
   const currentUser = user;
-
   const primaryRole =
     ROLE_LABELS[(currentUser.roles[0] as RoleName) ?? "morador"] ?? "Usuário";
 
-  const visibleMainNavItems = mainNavItems.filter(
-    (item) => !item.permission || hasPermission(item.permission),
-  );
+  const topItems: NavLeaf[] = [
+    { href: "/dashboard", label: "Painel", icon: LayoutGrid },
+  ];
 
-  const adminNavItems: NavItem[] = [
+  const allGroups: NavGroup[] = [
+    {
+      key: "cadastros",
+      label: "Cadastros",
+      icon: Building2,
+      items: [
+        ...(canManageMatrix
+          ? [{ href: "/matriz", label: "Unidades e Matriz", icon: Grid3x3 }]
+          : []),
+        ...(isAdministrador
+          ? [{ href: "/usuarios", label: "Pessoas e Perfis", icon: ShieldCheck }]
+          : []),
+      ],
+      subgroups: [
+        {
+          key: "mais_cadastros",
+          label: "Mais cadastros",
+          icon: FolderOpen,
+          items: [
+            { href: "/documentos", label: "Documentos", permission: "documents.view" },
+            ...(canManageMatrix ? [{ href: "/matriz", label: "Áreas comuns" }] : []),
+          ],
+        },
+      ],
+    },
+    {
+      key: "convivencia",
+      label: "Convivência",
+      icon: Users,
+      items: [
+        { href: "/comunicacao", label: "Comunicação", icon: Megaphone, permission: "announcements.view" },
+        { href: "/reservas", label: "Reservas", icon: CalendarDays, permission: "reservations.view" },
+      ],
+    },
+    {
+      key: "operacao",
+      label: "Operação",
+      icon: Wrench,
+      items: [
+        { href: "/chamados", label: "Chamados", icon: MessageSquareText, permission: "tickets.view" },
+        { href: "/manutencao", label: "Manutenção", icon: Wrench, permission: "maintenance.view" },
+      ],
+    },
+    {
+      key: "sistema",
+      label: "Sistema",
+      icon: Settings,
+      items: [
+        { href: "/perfil", label: "Meu perfil", icon: User },
+        ...(isAdministrador
+          ? [{ href: "/usuarios", label: "Permissões (ACL)", icon: KeyRound }]
+          : []),
+      ],
+    },
+  ];
+
+  const q = menuSearch.trim().toLowerCase();
+
+  function filterLeaf(leaf: NavLeaf): boolean {
+    if (leaf.permission && !hasPermission(leaf.permission)) return false;
+    if (q && !leaf.label.toLowerCase().includes(q)) return false;
+    return true;
+  }
+
+  const visibleGroups = allGroups
+    .map((group) => {
+      const items = group.items.filter(filterLeaf);
+      const subgroups = (group.subgroups ?? [])
+        .map((sub) => ({
+          ...sub,
+          items: sub.items.filter(filterLeaf),
+        }))
+        .filter((sub) => sub.items.length > 0);
+      return { ...group, items, subgroups };
+    })
+    .filter((group) => group.items.length > 0 || (group.subgroups?.length ?? 0) > 0);
+
+  const iconOnlyItems: Array<{ href: string; label: string; icon: LucideIcon }> = [
+    { href: "/dashboard", label: "Painel", icon: LayoutGrid },
+    ...(hasPermission("announcements.view")
+      ? [{ href: "/comunicacao", label: "Comunicação", icon: Megaphone }]
+      : []),
+    ...(hasPermission("tickets.view")
+      ? [{ href: "/chamados", label: "Chamados", icon: MessageSquareText }]
+      : []),
+    ...(hasPermission("reservations.view")
+      ? [{ href: "/reservas", label: "Reservas", icon: CalendarDays }]
+      : []),
+    ...(hasPermission("documents.view")
+      ? [{ href: "/documentos", label: "Documentos", icon: Folder }]
+      : []),
+    ...(hasPermission("maintenance.view")
+      ? [{ href: "/manutencao", label: "Manutenção", icon: Wrench }]
+      : []),
     ...(canManageMatrix
       ? [{ href: "/matriz", label: "Matriz do Condomínio", icon: Grid3x3 }]
       : []),
     ...(isAdministrador
       ? [{ href: "/usuarios", label: "Usuários e Perfis", icon: ShieldCheck }]
       : []),
-  ];
-
-  const accountNavItems: NavItem[] = [
     { href: "/perfil", label: "Meu perfil", icon: User },
   ];
 
-  const userInitials = currentUser.name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
+  const userInitial = currentUser.name.trim()[0]?.toUpperCase() || "U";
 
-  function renderNavGroup(
-    sectionLabel: string,
-    items: NavItem[],
-    isIconOnly: boolean,
-  ) {
-    if (items.length === 0) return null;
-
-    return (
-      <div className="space-y-1.5">
-        {isIconOnly ? (
-          <div className="mx-2 my-2.5 border-t border-white/10" aria-hidden="true" />
-        ) : (
-          <p className="px-3 pt-3 pb-1 text-[10px] font-semibold tracking-[0.14em] text-[#7FA0B8] uppercase">
-            {sectionLabel}
-          </p>
-        )}
-
-        <div className="space-y-0.5">
-          {items.map(({ href, label, icon: Icon }) => {
-            const active = pathname === href;
-            return (
-              <Link
-                key={href}
-                href={href}
-                title={isIconOnly ? label : undefined}
-                aria-label={label}
-                onClick={() => setDrawerOpen(false)}
-                className={`group relative flex items-center rounded-xl transition-all duration-150 ${
-                  isIconOnly
-                    ? "justify-center px-0 py-2"
-                    : "gap-3 px-3.5 py-2 text-[13px]"
-                } ${
-                  active
-                    ? "bg-[#1C4D61] font-semibold text-white shadow-[inset_3.5px_0_0_0_#5CE1CC]"
-                    : "font-medium text-[#B9CEE0] hover:bg-white/[0.06] hover:text-white"
-                }`}
-              >
-                <Icon
-                  className={`h-[18px] w-[18px] shrink-0 transition-colors ${
-                    active
-                      ? "text-white"
-                      : "text-[#9AB6CC] group-hover:text-white"
-                  }`}
-                  strokeWidth={1.8}
-                  aria-hidden="true"
-                />
-                {!isIconOnly && <span className="truncate">{label}</span>}
-              </Link>
-            );
-          })}
-        </div>
-      </div>
-    );
-  }
+  const activeCondoName = canSwitchCondominium
+    ? (currentUser.condominiums.find((c) => c.id === selectedCondominiumId)?.name ??
+      "Todos os condomínios")
+    : (currentUser.condominium?.name ?? "Condo360");
 
   function renderSidebar(isIconOnly: boolean, isMobileDrawer: boolean) {
     return (
       <div
-        className={`flex min-h-full flex-col justify-between bg-[#0F2940] text-white transition-all duration-200 ${
-          isIconOnly ? "px-3 py-4" : "px-4 py-5"
+        className={`flex min-h-full flex-col justify-between bg-[#F3F7F6] text-[var(--ink)] transition-all duration-200 ${
+          isIconOnly ? "px-2.5 py-3.5" : "px-3.5 py-3.5"
         }`}
       >
         <div>
-          {/* Brand Header */}
+          {/* Brand Row */}
           <div
-            className={`mb-4 flex items-center ${
+            className={`mb-3.5 flex items-center ${
               isIconOnly ? "justify-center" : "justify-between px-1"
             }`}
           >
             <Link
               href="/dashboard"
-              title={isIconOnly ? "Condo360 — Gestão Inteligente" : undefined}
-              className="flex items-center gap-3.5"
+              title={isIconOnly ? "Condo360" : undefined}
+              className="flex items-center gap-2.5"
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#19445B] text-[#5CE1CC] ring-1 ring-white/5">
-                <Building2 className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--accent)] text-white">
+                <Building2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
               </span>
               {!isIconOnly && (
-                <span className="min-w-0">
-                  <span className="block text-[18px] leading-tight font-bold tracking-tight text-white">
-                    Condo360
-                  </span>
-                  <span className="mt-0.5 block text-[9px] font-medium tracking-[0.12em] text-[#9BB4C8] uppercase">
-                    Gestão Inteligente
-                  </span>
+                <span className="text-[16px] font-bold tracking-tight text-[#111827]">
+                  Condo360
                 </span>
               )}
             </Link>
 
-            {isMobileDrawer && (
+            {isMobileDrawer ? (
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
                 aria-label="Fechar menu"
-                className="rounded-xl p-1.5 text-[#9BB4C8] hover:bg-white/10 hover:text-white lg:hidden"
+                className="rounded-lg p-1.5 text-[var(--muted)] hover:bg-[#E5ECEB] hover:text-[var(--ink)] lg:hidden"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               </button>
+            ) : (
+              !isIconOnly && (
+                <button
+                  type="button"
+                  onClick={toggleCollapsed}
+                  aria-label="Recolher menu lateral"
+                  title="Recolher menu"
+                  className="rounded-lg p-1.5 text-[var(--muted)] transition hover:bg-[#E5ECEB] hover:text-[var(--ink)]"
+                >
+                  <PanelLeftClose className="h-4 w-4" />
+                </button>
+              )
             )}
           </div>
 
-          {/* Navigation Sections */}
-          <nav aria-label="Navegação principal" className="mt-2">
-            {renderNavGroup("Painel de controle", visibleMainNavItems, isIconOnly)}
-            {renderNavGroup("Administração", adminNavItems, isIconOnly)}
-            {renderNavGroup("Conta", accountNavItems, isIconOnly)}
+          {/* Search input */}
+          {!isIconOnly && (
+            <div className="relative mb-3">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]"
+                aria-hidden="true"
+              />
+              <input
+                ref={searchInputRef}
+                type="search"
+                value={menuSearch}
+                onChange={(e) => setMenuSearch(e.target.value)}
+                placeholder="Buscar no menu"
+                className="w-full rounded-lg border border-[#DCE6E4] bg-white py-1.5 pr-11 pl-8 text-xs text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none"
+              />
+              <span className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded border border-[#E5ECEB] bg-[#F8FAFA] px-1.5 py-0.5 text-[10px] font-medium text-[var(--muted)]">
+                Ctrl K
+              </span>
+            </div>
+          )}
+
+          {/* Navigation */}
+          <nav aria-label="Navegação principal" className="space-y-1">
+            {isIconOnly ? (
+              <div className="space-y-1">
+                {iconOnlyItems.map(({ href, label, icon: Icon }) => {
+                  const active = pathname === href;
+                  return (
+                    <Link
+                      key={href}
+                      href={href}
+                      title={label}
+                      aria-label={label}
+                      className={`flex items-center justify-center rounded-lg p-2.5 transition ${
+                        active
+                          ? "bg-[#E1F1EE] text-[var(--accent)]"
+                          : "text-[#4B5563] hover:bg-[#E7F0EE] hover:text-[#111827]"
+                      }`}
+                    >
+                      <Icon className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden="true" />
+                    </Link>
+                  );
+                })}
+              </div>
+            ) : (
+              <>
+                {topItems.map(({ href, label, icon: Icon }) => {
+                  const active = pathname === href;
+                  return (
+                    <Link
+                      key={href}
+                      href={href}
+                      onClick={() => setDrawerOpen(false)}
+                      className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] transition ${
+                        active
+                          ? "bg-[#E1F1EE] font-semibold text-[var(--accent)]"
+                          : "font-medium text-[#374151] hover:bg-[#E7F0EE] hover:text-[#111827]"
+                      }`}
+                    >
+                      {Icon && <Icon className="h-4 w-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />}
+                      <span>{label}</span>
+                    </Link>
+                  );
+                })}
+
+                <div className="my-2.5 border-t border-[#E3ECEA]" />
+
+                <div className="space-y-1">
+                  {visibleGroups.map((group) => {
+                    const hasActiveChild =
+                      group.items.some((i) => i.href === pathname) ||
+                      (group.subgroups ?? []).some((s) =>
+                        s.items.some((i) => i.href === pathname),
+                      );
+                    const isOpen = q ? true : (openGroups[group.key] ?? hasActiveChild);
+                    const GroupIcon = group.icon;
+
+                    return (
+                      <div key={group.key}>
+                        <button
+                          type="button"
+                          onClick={() => toggleGroup(group.key)}
+                          aria-expanded={isOpen}
+                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-[#374151] transition hover:bg-[#E7F0EE] hover:text-[#111827]"
+                        >
+                          <span className="flex items-center gap-2.5">
+                            <GroupIcon className="h-4 w-4 text-[#6B7280]" strokeWidth={1.7} />
+                            <span>{group.label}</span>
+                          </span>
+                          {isOpen ? (
+                            <ChevronDown className="h-3.5 w-3.5 text-[#9CA3AF]" />
+                          ) : (
+                            <ChevronRight className="h-3.5 w-3.5 text-[#9CA3AF]" />
+                          )}
+                        </button>
+
+                        {isOpen && (
+                          <div className="mt-0.5 ml-4 space-y-0.5 border-l border-[#DCE6E4] pl-2.5">
+                            {group.items.map(({ href, label, icon: Icon }) => {
+                              const active = pathname === href;
+                              return (
+                                <Link
+                                  key={`${group.key}-${label}`}
+                                  href={href}
+                                  onClick={() => setDrawerOpen(false)}
+                                  className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-[12px] transition ${
+                                    active
+                                      ? "bg-[#E1F1EE] font-semibold text-[var(--accent)]"
+                                      : "font-medium text-[#4B5563] hover:bg-[#E7F0EE] hover:text-[#111827]"
+                                  }`}
+                                >
+                                  {Icon && (
+                                    <Icon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.7} aria-hidden="true" />
+                                  )}
+                                  <span className="truncate">{label}</span>
+                                </Link>
+                              );
+                            })}
+
+                            {/* Nested Submenus (e.g., Mais cadastros) */}
+                            {(group.subgroups ?? []).map((sub) => {
+                              const subOpen = q ? true : (openGroups[sub.key] ?? true);
+                              const SubIcon = sub.icon;
+                              return (
+                                <div key={sub.key} className="pt-0.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleGroup(sub.key)}
+                                    aria-expanded={subOpen}
+                                    className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-[12px] font-medium text-[#4B5563] transition hover:bg-[#E7F0EE] hover:text-[#111827]"
+                                  >
+                                    <span className="flex items-center gap-2">
+                                      <SubIcon className="h-3.5 w-3.5 text-[#6B7280]" strokeWidth={1.7} />
+                                      <span>{sub.label}</span>
+                                    </span>
+                                    {subOpen ? (
+                                      <ChevronDown className="h-3 w-3 text-[#9CA3AF]" />
+                                    ) : (
+                                      <ChevronRight className="h-3 w-3 text-[#9CA3AF]" />
+                                    )}
+                                  </button>
+
+                                  {subOpen && (
+                                    <div className="mt-0.5 ml-3 space-y-0.5 border-l border-[#DCE6E4] pl-2.5">
+                                      {sub.items.map(({ href, label }) => {
+                                        const active = pathname === href;
+                                        return (
+                                          <Link
+                                            key={`${sub.key}-${label}`}
+                                            href={href}
+                                            onClick={() => setDrawerOpen(false)}
+                                            className={`block rounded-lg px-2 py-1 text-[11.5px] transition ${
+                                              active
+                                                ? "bg-[#E1F1EE] font-semibold text-[var(--accent)]"
+                                                : "font-medium text-[#4B5563] hover:bg-[#E7F0EE] hover:text-[#111827]"
+                                            }`}
+                                          >
+                                            {label}
+                                          </Link>
+                                        );
+                                      })}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            )}
           </nav>
         </div>
 
-        {/* Bottom Controls + User Card */}
-        <div className="mt-6 space-y-3 border-t border-white/10 pt-4">
-          {!isMobileDrawer && (
+        {/* Bottom area */}
+        <div className="mt-4 border-t border-[#E3ECEA] pt-3">
+          {!isMobileDrawer && isIconOnly ? (
             <button
               type="button"
               onClick={toggleCollapsed}
-              aria-label={isIconOnly ? "Expandir menu lateral" : "Recolher menu lateral"}
-              title={isIconOnly ? "Expandir menu" : "Recolher menu"}
-              className={`flex w-full items-center rounded-xl border border-white/10 bg-white/[0.04] text-xs font-medium text-[#B9CEE0] transition hover:bg-white/10 hover:text-white ${
-                isIconOnly ? "justify-center p-2.5" : "justify-between px-3.5 py-2.5"
-              }`}
+              aria-label="Expandir menu lateral"
+              title="Expandir menu"
+              className="mx-auto flex w-full items-center justify-center rounded-lg border border-[#DCE6E4] bg-white p-2 text-[var(--accent)] transition hover:bg-[#E1F1EE]"
             >
-              {!isIconOnly && <span>Recolher menu</span>}
-              {isIconOnly ? (
-                <ChevronRight className="h-4 w-4 shrink-0 text-[#5CE1CC]" />
-              ) : (
-                <ChevronLeft className="h-4 w-4 shrink-0 text-[#5CE1CC]" />
-              )}
+              <PanelLeftOpen className="h-4 w-4" />
             </button>
-          )}
-
-          {isIconOnly ? (
-            <Link
-              href="/perfil"
-              title={`${currentUser.name} (${primaryRole})`}
-              className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-[#19445B] text-xs font-semibold text-[#5CE1CC] ring-1 ring-white/10 hover:bg-[#1C4D61]"
-            >
-              {userInitials || "U"}
-            </Link>
           ) : (
-            <div className="rounded-xl bg-white/[0.06] p-3 text-xs text-white/85">
-              <p className="truncate font-semibold text-white">{currentUser.name}</p>
-              <p className="mt-0.5 truncate text-[#9BB4C8]">{primaryRole}</p>
-              {currentUser.condominium && (
-                <p className="mt-1 truncate text-[11px] text-[#7FA0B8]">
-                  {currentUser.condominium.name}
-                  {currentUser.unit ? ` · ${currentUser.unit.code}` : ""}
-                </p>
-              )}
-            </div>
+            !isIconOnly && (
+              <div className="flex items-start gap-2 rounded-lg px-2 py-1 text-[11px] leading-snug text-[#6B7280]">
+                <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
+                <span>
+                  <strong className="font-semibold text-[#374151]">Condo360</strong> · Gestão
+                  condominial inteligente.
+                </span>
+              </div>
+            )
           )}
         </div>
       </div>
@@ -287,11 +521,11 @@ export function AppShell({
       {/* Desktop Sidebar */}
       <aside
         data-collapsed={collapsed ? "true" : "false"}
-        className={`hidden shrink-0 bg-[#0F2940] transition-[width] duration-200 lg:block ${
-          collapsed ? "w-[80px]" : "w-[264px]"
+        className={`hidden shrink-0 border-r border-[#E3ECEA] bg-[#F3F7F6] transition-[width] duration-200 lg:block ${
+          collapsed ? "w-[68px]" : "w-[236px]"
         }`}
       >
-        <div className="sticky top-0 h-dvh overflow-y-auto bg-[#0F2940]">
+        <div className="sticky top-0 h-dvh overflow-y-auto bg-[#F3F7F6]">
           {renderSidebar(collapsed, false)}
         </div>
       </aside>
@@ -299,74 +533,80 @@ export function AppShell({
       {/* Mobile/Tablet Drawer */}
       {drawerOpen && (
         <div
-          className="fixed inset-0 z-40 flex bg-[#0F2940]/60 backdrop-blur-[1px] lg:hidden"
+          className="fixed inset-0 z-40 flex bg-[#111827]/40 backdrop-blur-[1px] lg:hidden"
           onClick={(e) => {
             if (e.target === e.currentTarget) setDrawerOpen(false);
           }}
         >
-          <aside className="h-dvh w-[264px] max-w-[85vw] overflow-y-auto bg-[#0F2940]">
+          <aside className="h-dvh w-[250px] max-w-[85vw] overflow-y-auto border-r border-[#E3ECEA] bg-[#F3F7F6]">
             {renderSidebar(false, true)}
           </aside>
         </div>
       )}
 
-      {/* Main Content */}
+      {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex min-h-[76px] flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] bg-[var(--paper)] px-4 py-3 sm:px-8">
-          <div className="flex items-center gap-3">
+        {/* Clean White Topbar */}
+        <header className="sticky top-0 z-20 flex h-[56px] items-center justify-between gap-3 border-b border-[var(--line)] bg-[var(--paper)] px-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5">
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
               aria-label="Abrir menu de navegação"
-              className="rounded-lg border border-[var(--line)] p-2 text-[var(--ink)] hover:bg-[var(--bg)] lg:hidden"
+              className="rounded-lg p-1.5 text-[var(--ink2)] hover:bg-[var(--bg)] lg:hidden"
             >
-              <Menu className="h-5 w-5" />
+              <Menu className="h-4 w-4" />
             </button>
-            <div>
-              <p className="text-[11px] font-semibold tracking-[0.12em] text-[var(--muted)] uppercase">
-                Condo360 / Plataforma
-              </p>
-              <h1 className="text-lg font-semibold tracking-tight text-[var(--ink)] sm:text-xl">
-                {title}
-              </h1>
-            </div>
+
+            <Building2 className="hidden h-4 w-4 shrink-0 text-[var(--muted)] sm:block" />
+
+            {canSwitchCondominium ? (
+              <select
+                aria-label="Selecionar condomínio"
+                value={selectedCondominiumId ?? ""}
+                onChange={(e) =>
+                  setSelectedCondominiumId(e.target.value ? Number(e.target.value) : null)
+                }
+                className="max-w-[220px] truncate rounded-lg border border-transparent bg-transparent px-1.5 py-1 text-sm font-medium text-[var(--ink)] hover:border-[var(--line)] focus:border-[var(--accent)] focus:outline-none"
+              >
+                <option value="">Todos os condomínios</option>
+                {currentUser.condominiums.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <span className="truncate text-sm font-medium text-[var(--ink)]">
+                {activeCondoName}
+              </span>
+            )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            {canSwitchCondominium ? (
-              <label className="flex items-center gap-2 text-xs font-medium text-[var(--ink2)]">
-                <span className="hidden sm:inline">Condomínio:</span>
-                <select
-                  aria-label="Selecionar condomínio"
-                  value={selectedCondominiumId ?? ""}
-                  onChange={(e) =>
-                    setSelectedCondominiumId(e.target.value ? Number(e.target.value) : null)
-                  }
-                  className="rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
-                >
-                  <option value="">Todos os condomínios</option>
-                  {user.condominiums.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : (
-              user.condominium && (
-                <span className="rounded-xl bg-[var(--accent-soft)] px-3 py-1.5 text-xs font-medium text-[var(--accent)]">
-                  {user.condominium.name}
-                </span>
-              )
-            )}
-
+          <div className="flex items-center gap-3">
             <Link
               href="/comunicacao"
               aria-label="Ver avisos e comunicados"
               title="Avisos e comunicados"
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--line)] text-[var(--ink2)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
+              className="relative flex h-8 w-8 items-center justify-center rounded-lg text-[var(--ink2)] transition hover:bg-[var(--bg)] hover:text-[var(--accent)]"
             >
               <Bell className="h-4 w-4" aria-hidden="true" />
+              <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[var(--red)]" />
+            </Link>
+
+            <Link
+              href="/perfil"
+              className="flex items-center gap-2.5 rounded-lg px-2 py-1 transition hover:bg-[var(--bg)]"
+            >
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E1F1EE] text-xs font-bold text-[var(--accent)]">
+                {userInitial}
+              </span>
+              <span className="hidden text-left leading-tight sm:block">
+                <span className="block text-xs font-semibold text-[var(--ink)]">
+                  {currentUser.name}
+                </span>
+                <span className="block text-[11px] text-[var(--muted)]">{primaryRole}</span>
+              </span>
             </Link>
           </div>
         </header>
@@ -374,7 +614,7 @@ export function AppShell({
         {isOffline && (
           <div
             role="alert"
-            className="flex items-center gap-2 border-b border-[var(--amber)]/30 bg-[#FEF6E7] px-6 py-2.5 text-xs font-medium text-[#8C5A0B]"
+            className="flex items-center gap-2 border-b border-[#F5D08A] bg-[#FFF8EB] px-6 py-2 text-xs font-medium text-[#92400E]"
           >
             <WifiOff className="h-4 w-4 shrink-0" />
             <span>
@@ -383,10 +623,13 @@ export function AppShell({
           </div>
         )}
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-8 sm:py-8">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-8 sm:py-7">
           {(subtitle || action) && (
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-              {subtitle && <p className="text-sm text-[var(--ink2)]">{subtitle}</p>}
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h1 className="text-xl font-bold tracking-tight text-[var(--ink)]">{title}</h1>
+                {subtitle && <p className="mt-0.5 text-xs text-[var(--muted)]">{subtitle}</p>}
+              </div>
               {action && <div>{action}</div>}
             </div>
           )}
@@ -399,7 +642,7 @@ export function AppShell({
           role="status"
           aria-live="polite"
           className={`fixed right-4 bottom-4 left-4 z-50 rounded-xl px-4 py-3 text-sm font-medium text-white shadow-lg sm:left-auto sm:min-w-[280px] ${
-            toast.kind === "success" ? "bg-[var(--green)]" : "bg-[var(--red)]"
+            toast.kind === "success" ? "bg-[var(--accent)]" : "bg-[var(--red)]"
           }`}
         >
           {toast.text}
