@@ -117,4 +117,26 @@ describe("AppShell sidebar design and collapse", () => {
     await user.click(screen.getByRole("button", { name: "Tirar dos atalhos" }));
     expect(screen.getByRole("button", { name: "Adicionar aos atalhos" })).toBeInTheDocument();
   });
+
+  it("permite favoritar e desfavoritar itens no menu lateral na seção Favoritos", async () => {
+    const user = userEvent.setup();
+    render(
+      <AppShell title="Painel">
+        <div>Conteúdo</div>
+      </AppShell>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Cadastros" }));
+    await user.click(screen.getByRole("button", { name: "Favoritar Unidades e Matriz" }));
+
+    expect(screen.getByText("Favoritos")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Remover Matriz do Condomínio dos favoritos" }),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Remover Matriz do Condomínio dos favoritos" }),
+    );
+    expect(screen.queryByText("Favoritos")).not.toBeInTheDocument();
+  });
 });

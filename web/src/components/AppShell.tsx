@@ -29,6 +29,7 @@ import {
   Settings,
   ShieldCheck,
   Sparkles,
+  Star,
   Sun,
   User,
   UserCog,
@@ -71,6 +72,7 @@ const SIDEBAR_STORAGE_KEY = "condo360_sidebar_collapsed";
 const THEME_STORAGE_KEY = "condo360_theme";
 const SHORTCUTS_STORAGE_KEY = "condo360_shortcuts";
 const RECENT_STORAGE_KEY = "condo360_recent_screens";
+const FAVORITES_STORAGE_KEY = "condo360_menu_favorites";
 const OPEN_GROUP_STORAGE_KEY = "condo360_open_group";
 const OPEN_SUBGROUP_STORAGE_KEY = "condo360_open_subgroup";
 
@@ -170,6 +172,9 @@ export function AppShell({
   const [shortcuts, setShortcuts] = useState<string[]>(() =>
     readStoredPaths(SHORTCUTS_STORAGE_KEY),
   );
+  const [favorites, setFavorites] = useState<string[]>(() =>
+    readStoredPaths(FAVORITES_STORAGE_KEY),
+  );
   const [recentPaths, setRecentPaths] = useState<string[]>(() => recordRecentPath(pathname));
   const [menuSearch, setMenuSearch] = useState("");
   const [openGroup, setOpenGroup] = useState<string | null>(() => {
@@ -252,6 +257,18 @@ export function AppShell({
         : [href, ...prev];
       if (typeof window !== "undefined") {
         window.localStorage.setItem(SHORTCUTS_STORAGE_KEY, JSON.stringify(next));
+      }
+      return next;
+    });
+  }
+
+  function toggleFavorite(href: string) {
+    setFavorites((prev) => {
+      const next = prev.includes(href)
+        ? prev.filter((item) => item !== href)
+        : [...prev, href];
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(next));
       }
       return next;
     });
@@ -422,6 +439,20 @@ export function AppShell({
     { href: "/perfil", label: "Meu perfil", icon: User },
   ];
 
+  const favoriteItems = favorites
+    .map((href) => SCREEN_CATALOG[href])
+    .filter((meta): meta is ScreenMeta => {
+      if (!meta) return false;
+      if (meta.href === "/matriz") return canManageMatrix;
+      if (meta.href === "/usuarios") return isAdministrador;
+      if (meta.href === "/comunicacao") return hasPermission("announcements.view");
+      if (meta.href === "/chamados") return hasPermission("tickets.view");
+      if (meta.href === "/reservas") return hasPermission("reservations.view");
+      if (meta.href === "/documentos") return hasPermission("documents.view");
+      if (meta.href === "/manutencao") return hasPermission("maintenance.view");
+      return true;
+    });
+
   const userInitial = currentUser.name.trim()[0]?.toUpperCase() || "U";
 
   const activeCondoName = canSwitchCondominium
@@ -556,6 +587,56 @@ export function AppShell({
                   );
                 })}
 
+                {/* FAVORITOS Section */}
+                {favoriteItems.length > 0 ? (
+                  <div className="pt-2.5 pb-1">
+                    <p className="flex items-center gap-1.5 px-2.5 pb-1 text-[10px] font-semibold tracking-[0.14em] text-[var(--nav-muted)] uppercase">
+                      <Star className="h-3 w-3" aria-hidden="true" />
+                      <span>Favoritos</span>
+                    </p>
+                    <div className="space-y-0.5">
+                      {favoriteItems.map((fav) => {
+                        const FavIcon = fav.icon;
+                        const active = pathname === fav.href;
+                        return (
+                          <div
+                            key={`fav-${fav.href}`}
+                            className={`group flex items-center justify-between gap-1 rounded-xl transition ${
+                              active
+                                ? "bg-[var(--nav-active-bg)] text-white shadow-[inset_3px_0_0_0_var(--nav-active-accent)]"
+                                : "text-[var(--nav-ink2)] hover:bg-[var(--nav-hover)] hover:text-white"
+                            }`}
+                          >
+                            <Link
+                              href={fav.href}
+                              onClick={() => setDrawerOpen(false)}
+                              className={`flex min-w-0 flex-1 items-center gap-2.5 px-3 py-2 text-[12.5px] ${
+                                active ? "font-semibold" : "font-medium"
+                              }`}
+                            >
+                              <FavIcon className="h-4 w-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
+                              <span className="truncate">{fav.label}</span>
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={() => toggleFavorite(fav.href)}
+                              title="Remover dos favoritos"
+                              aria-label={`Remover ${fav.label} dos favoritos`}
+                              className="mr-1.5 rounded-md p-1 text-[#F59E0B] opacity-0 transition group-hover:opacity-100 focus:opacity-100 hover:bg-white/10"
+                            >
+                              <Star className="h-3.5 w-3.5" fill="currentColor" aria-hidden="true" />
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : (
+                  <p className="px-2.5 pt-2 text-[11px] text-[var(--nav-muted)]">
+                    Marque ☆ nas telas que você mais usa
+                  </p>
+                )}
+
                 <div className="my-2.5 border-t border-[var(--nav-border)]" />
 
                 <div className="space-y-1">
@@ -586,22 +667,50 @@ export function AppShell({
                           <div className="mt-0.5 ml-4 space-y-0.5 border-l border-[var(--nav-border)] pl-2.5">
                             {group.items.map(({ href, label, icon: Icon }) => {
                               const active = pathname === href;
+                              const isFav = favorites.includes(href);
                               return (
-                                <Link
+                                <div
                                   key={`${group.key}-${label}`}
-                                  href={href}
-                                  onClick={() => setDrawerOpen(false)}
-                                  className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12px] transition ${
+                                  className={`group flex items-center justify-between gap-1 rounded-lg transition ${
                                     active
-                                      ? "bg-[var(--nav-active-bg)] font-semibold text-white shadow-[inset_3px_0_0_0_var(--nav-active-accent)]"
-                                      : "font-medium text-[var(--nav-ink2)] hover:bg-[var(--nav-hover)] hover:text-white"
+                                      ? "bg-[var(--nav-active-bg)] text-white shadow-[inset_3px_0_0_0_var(--nav-active-accent)]"
+                                      : "text-[var(--nav-ink2)] hover:bg-[var(--nav-hover)] hover:text-white"
                                   }`}
                                 >
-                                  {Icon && (
-                                    <Icon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.7} aria-hidden="true" />
-                                  )}
-                                  <span className="truncate">{label}</span>
-                                </Link>
+                                  <Link
+                                    href={href}
+                                    onClick={() => setDrawerOpen(false)}
+                                    className={`flex min-w-0 flex-1 items-center gap-2 px-2.5 py-1.5 text-[12px] ${
+                                      active ? "font-semibold" : "font-medium"
+                                    }`}
+                                  >
+                                    {Icon && (
+                                      <Icon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.7} aria-hidden="true" />
+                                    )}
+                                    <span className="truncate">{label}</span>
+                                  </Link>
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleFavorite(href)}
+                                    title={isFav ? "Remover dos favoritos" : "Favoritar"}
+                                    aria-label={
+                                      isFav
+                                        ? `Remover ${label} dos favoritos`
+                                        : `Favoritar ${label}`
+                                    }
+                                    className={`mr-1 rounded-md p-1 transition hover:bg-white/10 ${
+                                      isFav
+                                        ? "text-[#F59E0B] opacity-100"
+                                        : "text-[var(--nav-muted)] opacity-0 group-hover:opacity-100 focus:opacity-100 hover:text-white"
+                                    }`}
+                                  >
+                                    <Star
+                                      className="h-3.5 w-3.5"
+                                      fill={isFav ? "currentColor" : "none"}
+                                      aria-hidden="true"
+                                    />
+                                  </button>
+                                </div>
                               );
                             })}
 
@@ -631,19 +740,47 @@ export function AppShell({
                                     <div className="mt-0.5 ml-3 space-y-0.5 border-l border-[var(--nav-border)] pl-2.5">
                                       {sub.items.map(({ href, label }) => {
                                         const active = pathname === href;
+                                        const isFav = favorites.includes(href);
                                         return (
-                                          <Link
+                                          <div
                                             key={`${sub.key}-${label}`}
-                                            href={href}
-                                            onClick={() => setDrawerOpen(false)}
-                                            className={`block rounded-lg px-2.5 py-1 text-[11.5px] transition ${
+                                            className={`group flex items-center justify-between gap-1 rounded-lg transition ${
                                               active
-                                                ? "bg-[var(--nav-active-bg)] font-semibold text-white shadow-[inset_3px_0_0_0_var(--nav-active-accent)]"
-                                                : "font-medium text-[var(--nav-ink2)] hover:bg-[var(--nav-hover)] hover:text-white"
+                                                ? "bg-[var(--nav-active-bg)] text-white shadow-[inset_3px_0_0_0_var(--nav-active-accent)]"
+                                                : "text-[var(--nav-ink2)] hover:bg-[var(--nav-hover)] hover:text-white"
                                             }`}
                                           >
-                                            {label}
-                                          </Link>
+                                            <Link
+                                              href={href}
+                                              onClick={() => setDrawerOpen(false)}
+                                              className={`min-w-0 flex-1 truncate px-2.5 py-1 text-[11.5px] ${
+                                                active ? "font-semibold" : "font-medium"
+                                              }`}
+                                            >
+                                              {label}
+                                            </Link>
+                                            <button
+                                              type="button"
+                                              onClick={() => toggleFavorite(href)}
+                                              title={isFav ? "Remover dos favoritos" : "Favoritar"}
+                                              aria-label={
+                                                isFav
+                                                  ? `Remover ${label} dos favoritos`
+                                                  : `Favoritar ${label}`
+                                              }
+                                              className={`mr-1 rounded-md p-1 transition hover:bg-white/10 ${
+                                                isFav
+                                                  ? "text-[#F59E0B] opacity-100"
+                                                  : "text-[var(--nav-muted)] opacity-0 group-hover:opacity-100 focus:opacity-100 hover:text-white"
+                                              }`}
+                                            >
+                                              <Star
+                                                className="h-3 w-3"
+                                                fill={isFav ? "currentColor" : "none"}
+                                                aria-hidden="true"
+                                              />
+                                            </button>
+                                          </div>
                                         );
                                       })}
                                     </div>
