@@ -12,8 +12,20 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['condominium_id', 'unit_id', 'name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token'])]
+#[Fillable([
+    'condominium_id',
+    'unit_id',
+    'avatar_path',
+    'name',
+    'email',
+    'password',
+    'two_factor_method',
+    'two_factor_secret',
+    'two_factor_confirmed_at',
+    'two_factor_email_code',
+    'two_factor_email_expires_at',
+])]
+#[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_email_code'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -29,6 +41,8 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'two_factor_confirmed_at' => 'datetime',
+            'two_factor_email_expires_at' => 'datetime',
         ];
     }
 

@@ -1,0 +1,11 @@
+# Documentos internos de desenvolvimento / protótipo (não versionar no Git)
+AGENTS.md
+CLAUDE.md
+Condo360_Especificacao_UX_UI.md
+Condo360_Prototipo.html
+
+# Arquivos de sistema operacional e editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

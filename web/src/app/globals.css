@@ -2,17 +2,80 @@
 
 :root {
   --nav: #102D45;
+  --nav-hover: #173B58;
+  --nav-border: #1D4565;
+  --nav-ink: #FFFFFF;
+  --nav-ink2: #C5D6E5;
+  --nav-muted: #7FA0B8;
+  --nav-input-bg: #153652;
+  --nav-active-bg: #1C4D61;
+  --nav-active-accent: #5CE1CC;
+
   --ink: #142D42;
   --ink2: #486072;
   --muted: #748597;
   --bg: #F4F7FB;
   --paper: #FFFFFF;
   --accent: #0B8988;
+  --accent-fg: #FFFFFF;
   --accent-soft: #E1F6F3;
   --line: #E1E9EF;
+  --track: #E5EDF3;
+  --banner-bg: #E8F7F5;
+  --banner-border: #C3EAE4;
+  --warn-bg: #FFF8EB;
+  --warn-border: #F5D08A;
+  --warn-fg: #92400E;
+  --badge-teal-bg: #E1F6F3;
+  --badge-teal-fg: #0B8988;
+  --badge-red-bg: #FCECEE;
+  --badge-red-fg: #C64754;
+  --badge-blue-bg: #EAF2FA;
+  --badge-blue-fg: #2B5C8F;
+  --badge-amber-bg: #FEF6E7;
+  --badge-amber-fg: #D28A17;
   --red: #C64754;
   --amber: #D28A17;
   --green: #138963;
+}
+
+html.dark {
+  --nav: #0C2134;
+  --nav-hover: #14324D;
+  --nav-border: #1B3D5C;
+  --nav-ink: #F2F7FB;
+  --nav-ink2: #BED1E2;
+  --nav-muted: #7C9BB5;
+  --nav-input-bg: #112A40;
+  --nav-active-bg: #184457;
+  --nav-active-accent: #5CE1CC;
+
+  --ink: #F1F6FA;
+  --ink2: #B4C7D8;
+  --muted: #7E97AE;
+  --bg: #0A1622;
+  --paper: #102334;
+  --accent: #5CE1CC;
+  --accent-fg: #081C2C;
+  --accent-soft: #143A47;
+  --line: #1D3850;
+  --track: #1B3348;
+  --banner-bg: #102E3B;
+  --banner-border: #1E4F5E;
+  --warn-bg: #261E0F;
+  --warn-border: #5C4314;
+  --warn-fg: #FCD34D;
+  --badge-teal-bg: #133642;
+  --badge-teal-fg: #5CE1CC;
+  --badge-red-bg: #2E171D;
+  --badge-red-fg: #FCA5A5;
+  --badge-blue-bg: #142A45;
+  --badge-blue-fg: #93C5FD;
+  --badge-amber-bg: #2D2311;
+  --badge-amber-fg: #FCD34D;
+  --red: #F87171;
+  --amber: #FBBF24;
+  --green: #5CE1CC;
 }
 
 body {

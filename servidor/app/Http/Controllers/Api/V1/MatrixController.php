@@ -82,19 +82,27 @@ class MatrixController extends Controller
 
         DB::transaction(function () use ($condominium, $validated): void {
             $blocks = array_values(array_unique(array_filter(array_map('trim', $validated['blocks']))));
+            $now = now();
+            $rows = [];
 
             foreach ($blocks as $block) {
                 for ($floor = 1; $floor <= (int) $validated['floors_per_block']; $floor++) {
                     for ($apt = 1; $apt <= (int) $validated['units_per_floor']; $apt++) {
                         $number = sprintf('%d%02d', $floor, $apt);
-                        $code = "{$block} - {$number}";
-
-                        Unit::query()->firstOrCreate(
-                            ['condominium_id' => $condominium->id, 'code' => $code],
-                            ['block' => $block, 'number' => $number],
-                        );
+                        $rows[] = [
+                            'condominium_id' => $condominium->id,
+                            'code' => "{$block} - {$number}",
+                            'block' => $block,
+                            'number' => $number,
+                            'created_at' => $now,
+                            'updated_at' => $now,
+                        ];
                     }
                 }
+            }
+
+            foreach (array_chunk($rows, 200) as $chunk) {
+                Unit::query()->insertOrIgnore($chunk);
             }
 
             $condominium->update([

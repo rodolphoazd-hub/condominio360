@@ -1,58 +1,109 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Condo360 — Gestão Inteligente de Condomínios
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Plataforma completa de gestão condominial construída com arquitetura moderna **API REST (Laravel 13)** + **Portal Web (Next.js 16 / React 19)**, controle de acesso granular por perfis (RBAC/ACL dinâmico), autenticação em duas etapas (2FA) e central de notificações em tempo real.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Arquitetura & Stack Tecnológica
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+### 1. Backend / API (`servidor/`)
+- **Linguagem & Framework:** PHP 8.3+ e Laravel 13 (`^13.17`)
+- **Autenticação:** Laravel Sanctum 4 (tokens Bearer para Web/App e token dedicado `notifications:read` para polling/push em segundo plano)
+- **Controle de Acesso (ACL):** Spatie Laravel Permission 8 (`spatie/laravel-permission`) — 4 perfis oficiais com permissões dinâmicas configuráveis pelo Administrador
+- **Banco de Dados:** SQLite em desenvolvimento local (compatível com MySQL/PostgreSQL via Eloquent ORM e migrations)
+- **Observabilidade & Dev:** Laravel Telescope 5, Laravel Pail, Laravel Tinker 3
+- **Qualidade & Testes:** Pest 5, Larastan / PHPStan 3, Laravel Pint
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### 2. Portal Web (`web/`)
+- **Framework & UI:** Next.js 16 (App Router + Turbopack) e React 19
+- **Linguagem:** TypeScript 5
+- **Estilização & Ícones:** Tailwind CSS 4 (`@tailwindcss/postcss`) e Lucide React (suporte nativo a tema **Claro**, **Escuro** e **Seguir o sistema**)
+- **Comunicação & Sessão:** Axios, `js-cookie` e manifesto PWA
+- **Qualidade & Testes:** Vitest 5, Testing Library (`@testing-library/react`, `user-event`), `jsdom` e ESLint 9
 
-## Learning Laravel
+---
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Perfis de Acesso & Segurança
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+- **Administrador:** perfil full exclusivo, criado exclusivamente via CLI (`php artisan condo360:create-admin`). Gerencia condomínios, usuários, perfis e permissões ACL dinâmicas. Não pode ser criado ou promovido via API/interface.
+- **Administradora do Condomínio:** vinculada ao seu condomínio, com acesso exclusivo à geração e manutenção da **Matriz do Condomínio** (blocos, andares, unidades e áreas comuns), além da gestão operacional.
+- **Síndico:** gestão do condomínio vinculado, incluindo cadastros de unidades, fornecedores, funcionários, veículos, pets, documentos, convivência, chamados, manutenção, convenção e auditoria.
+- **Morador:** visão dedicada com acesso rápido a painel, documentos essenciais, cadastro de veículos/bicicletas e pets, convivência (comunicados, reservas, ocorrências, telefones úteis e solicitação de mudança) e chamados.
+- **Autenticação:** sem auto-cadastro público. Suporta login por e-mail e senha, acesso de morador via código temporário por e-mail e **2FA** via aplicativo autenticador (TOTP RFC 6238) ou código por e-mail.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+---
 
-## Agentic Development
+## Módulos da Plataforma
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+| Área | Módulos |
+| --- | --- |
+| **Visão Geral** | Painel com KPIs em tempo real, atividade recente, panorama de chamados e acesso rápido |
+| **Documentos** | Central de documentos essenciais, atas e regulamentos com controle de visibilidade e download |
+| **Cadastros** | Unidades, Matriz do Condomínio (Administradora/Admin), Fornecedores, Funcionários, Veículos e Bicicletas, Pets, Usuários e Perfis + ACL (Admin) |
+| **Convivência** | Comunicados, Reservas de áreas comuns (com trava transacional contra conflito), Registro de ocorrência, Telefones úteis e Solicitar mudança |
+| **Operação** | Central de chamados com protocolo único (`CH-YYYY-XXXX`) e quadro Kanban de manutenção (`Planejada`, `Em execução`, `Concluída`) |
+| **Sistema** | Dados do Condomínio, Convenção e Regimento Interno, Segurança (foto otimizada automaticamente + 2FA) e Auditoria |
+| **Notificações** | Central de notificações no topo com badge em tempo real, marcação individual/em lote e suporte a Push do navegador |
 
+---
+
+## Como Executar Localmente
+
+### Pré-requisitos
+- PHP 8.3+ com extensões `sqlite3`, `pdo_sqlite`, `mbstring`, `openssl`, `fileinfo`
+- Composer 2
+- Node.js 20+ e npm
+
+### 1. Backend (`servidor/`)
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+cd servidor
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate --force
+php artisan storage:link
+php artisan condo360:create-admin
+php artisan serve --host=127.0.0.1 --port=8000
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+### 2. Portal Web (`web/`)
+```bash
+cd web
+npm install
+npm run dev
+```
 
-## Contributing
+A aplicação ficará disponível em:
+- **Portal Web:** `http://localhost:3000`
+- **API REST:** `http://127.0.0.1:8000/api/v1`
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+---
 
-## Code of Conduct
+## Testes & Qualidade
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+### Backend (`servidor/`)
+```bash
+php artisan test --compact
+vendor/bin/phpstan analyse --memory-limit=512M
+vendor/bin/pint --test
+```
 
-## Security Vulnerabilities
+### Frontend (`web/`)
+```bash
+npm test
+npm run typecheck
+npm run lint
+npm run build
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+---
 
-## License
+## Estrutura do Repositório
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```text
+.
+├── servidor/          # API REST Laravel 13, migrations, models, controllers e testes Pest
+├── web/               # Portal Web Next.js 16 + React 19 + Tailwind CSS 4 e testes Vitest
+├── .gitignore
+└── README.md
+```

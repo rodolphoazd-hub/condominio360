@@ -37,3 +37,23 @@ it('issues bearer access and notifications:read tokens on login with spatie role
         ->assertOk()
         ->assertJson(['unread_count' => 0]);
 });
+
+it('allows registered resident to sign in with a 6-digit email code', function (): void {
+    $morador = User::factory()->create(['email' => 'morador-code@condo360.test']);
+    $morador->assignRole('morador');
+
+    $this->postJson('/api/v1/auth/resident-code/request', [
+        'email' => $morador->email,
+    ])->assertOk();
+
+    $code = (string) $morador->fresh()->two_factor_email_code;
+    expect(strlen($code))->toBe(6);
+
+    $this->postJson('/api/v1/auth/resident-code/verify', [
+        'email' => $morador->email,
+        'code' => $code,
+    ])
+        ->assertOk()
+        ->assertJsonPath('token_type', 'Bearer')
+        ->assertJsonPath('user.email', $morador->email);
+});

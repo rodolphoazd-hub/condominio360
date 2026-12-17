@@ -5,11 +5,25 @@ import { Modal } from "@/components/Modal";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import type { DocumentItem } from "@/lib/types";
-import { Download, Plus, Search } from "lucide-react";
+import { Download, Folder, Plus, Search } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
+const dateFormatter = new Intl.DateTimeFormat("pt-BR", {
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+});
+
+function formatDate(iso: string): string {
+  const parsed = new Date(iso.includes("T") ? iso : `${iso}T12:00:00`);
+  if (Number.isNaN(parsed.getTime())) return iso;
+  return dateFormatter.format(parsed);
+}
+
 export default function DocumentosPage() {
-  const { user, selectedCondominiumId, isManagement, isOffline, notify } = useAuth();
+  const { user, selectedCondominiumId, hasPermission, isOffline, notify } = useAuth();
+  const canManageDocuments = hasPermission("documents.manage");
+
   const [docs, setDocs] = useState<DocumentItem[]>([]);
   const [query, setQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
@@ -17,7 +31,7 @@ export default function DocumentosPage() {
 
   const [condominiumId, setCondominiumId] = useState<number>(0);
   const [title, setTitle] = useState("");
-  const [category, setCategory] = useState("Normas");
+  const [category, setCategory] = useState("Regulamentos");
   const [visibility, setVisibility] = useState<"public" | "management">("public");
   const [summary, setSummary] = useState("");
 
@@ -77,95 +91,130 @@ export default function DocumentosPage() {
   }
 
   return (
-    <AppShell
-      title="Documentos"
-      subtitle="Catálogo de atas, normas e contratos com visibilidade controlada por perfil."
-      action={
-        isManagement ? (
+    <AppShell title="Central de documentos">
+      {/* Page Header */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
+              <Folder className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--ink)] sm:text-[28px]">
+              Central de documentos
+            </h1>
+          </div>
+          <p className="mt-1.5 text-sm text-[var(--ink2)]">
+            Documentos essenciais do condomínio, atas e regulamentos organizados em um só lugar.
+          </p>
+        </div>
+
+        {canManageDocuments && (
           <button
             type="button"
             disabled={isOffline}
             onClick={() => setModalOpen(true)}
-            className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white hover:opacity-95 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] shadow-xs transition hover:opacity-95 disabled:opacity-50"
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="h-4 w-4" aria-hidden="true" />
             Cadastrar documento
           </button>
-        ) : null
-      }
-    >
-      <div className="mb-5 flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[220px]">
-          <Search className="pointer-events-none absolute top-3 left-3.5 h-4 w-4 text-[var(--muted)]" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Pesquisar documento..."
-            className="w-full rounded-xl border border-[var(--line)] bg-[var(--paper)] py-2.5 pr-4 pl-10 text-sm focus:border-[var(--accent)] focus:outline-none"
-          />
-        </div>
-        <select
-          aria-label="Filtrar por categoria"
-          value={categoryFilter}
-          onChange={(e) => setCategoryFilter(e.target.value)}
-          className="rounded-xl border border-[var(--line)] bg-[var(--paper)] px-3.5 py-2.5 text-sm text-[var(--ink)]"
-        >
-          <option value="">Todas as categorias</option>
-          <option value="Normas">Normas</option>
-          <option value="Atas">Atas</option>
-          <option value="Contratos">Contratos</option>
-          <option value="Financeiro">Financeiro</option>
-        </select>
+        )}
       </div>
 
-      {docs.length === 0 ? (
-        <div className="rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-10 text-center text-sm text-[var(--muted)]">
-          Nenhum documento disponível para este filtro.
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {docs.map((doc) => (
-            <article
-              key={doc.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-5 shadow-xs"
-            >
-              <div>
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-medium text-[var(--accent)]">
-                    {doc.category}
-                  </span>
-                  <span className="rounded-full bg-[var(--bg)] px-2.5 py-0.5 text-[var(--ink2)]">
-                    {doc.visibility === "public" ? "Público" : "Restrito à gestão"}
-                  </span>
-                  <span className="text-[var(--muted)]">
-                    {doc.condominium.name} · {doc.published_at}
-                  </span>
-                </div>
-                <h2 className="mt-2 text-base font-semibold text-[var(--ink)]">{doc.title}</h2>
-                {doc.summary && <p className="mt-1 text-sm text-[var(--ink2)]">{doc.summary}</p>}
-              </div>
-              <button
-                type="button"
-                onClick={() => handleDownload(doc)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--line)] px-3.5 py-2 text-xs font-medium text-[var(--ink)] hover:border-[var(--accent)]"
-              >
-                <Download className="h-4 w-4" />
-                Baixar resumo
-              </button>
-            </article>
-          ))}
-        </div>
-      )}
+      {/* Unified Card: Filter Bar + Documents List */}
+      <section className="rounded-2xl border border-[var(--line)] bg-[var(--paper)] shadow-xs">
+        <div className="flex flex-wrap items-center gap-3 border-b border-[var(--line)] p-5">
+          <div className="relative w-full sm:w-72">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--muted)]"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Pesquisar documentos..."
+              className="w-full rounded-xl border border-[var(--line)] bg-[var(--paper)] py-2 pr-3.5 pl-10 text-sm text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none"
+            />
+          </div>
 
-      <Modal open={modalOpen} title="Cadastrar metadados de documento" onClose={() => setModalOpen(false)}>
+          <select
+            aria-label="Filtrar por categoria"
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className="rounded-xl border border-[var(--line)] bg-[var(--paper)] px-3.5 py-2 text-sm text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
+          >
+            <option value="">Todas as categorias</option>
+            <option value="Regulamentos">Regulamentos</option>
+            <option value="Orientações">Orientações</option>
+            <option value="Normas">Normas</option>
+            <option value="Atas">Atas</option>
+            <option value="Contratos">Contratos</option>
+            <option value="Financeiro">Financeiro</option>
+          </select>
+        </div>
+
+        {docs.length === 0 ? (
+          <div className="p-10 text-center text-sm text-[var(--muted)]">
+            Nenhum documento disponível para o filtro atual.
+          </div>
+        ) : (
+          <ul className="divide-y divide-[var(--line)] px-5">
+            {docs.map((doc) => (
+              <li
+                key={doc.id}
+                className="flex flex-wrap items-center justify-between gap-4 py-5 sm:flex-nowrap"
+              >
+                <div className="flex min-w-0 items-start gap-3.5">
+                  <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--badge-blue-bg)] text-[var(--badge-blue-fg)]">
+                    <Folder className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <h2 className="text-sm font-semibold text-[var(--ink)]">{doc.title}</h2>
+                    {doc.summary && (
+                      <p className="mt-1 text-xs leading-relaxed text-[var(--ink2)]">
+                        {doc.summary}
+                      </p>
+                    )}
+                    <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--muted)]">
+                      <span>{doc.category}</span>
+                      <span>{doc.condominium.name}</span>
+                      <span>{formatDate(doc.published_at)}</span>
+                      <span>
+                        {doc.visibility === "public"
+                          ? "Público do condomínio"
+                          : "Restrito à gestão"}
+                      </span>
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleDownload(doc)}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--paper)] px-3.5 py-2 text-xs font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  Baixar resumo
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <Modal
+        open={modalOpen}
+        title="Cadastrar documento"
+        onClose={() => setModalOpen(false)}
+      >
         <form onSubmit={handleCreate} className="space-y-4">
           <div>
             <label className="mb-1 block text-xs font-medium text-[var(--ink2)]">Condomínio</label>
             <select
               value={effectiveCondominiumId}
               onChange={(e) => setCondominiumId(Number(e.target.value))}
-              className="w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)]"
             >
               {user?.condominiums.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -180,7 +229,7 @@ export default function DocumentosPage() {
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)]"
             />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -189,8 +238,10 @@ export default function DocumentosPage() {
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)]"
               >
+                <option value="Regulamentos">Regulamentos</option>
+                <option value="Orientações">Orientações</option>
                 <option value="Normas">Normas</option>
                 <option value="Atas">Atas</option>
                 <option value="Contratos">Contratos</option>
@@ -202,9 +253,9 @@ export default function DocumentosPage() {
               <select
                 value={visibility}
                 onChange={(e) => setVisibility(e.target.value as "public" | "management")}
-                className="w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)]"
               >
-                <option value="public">Público</option>
+                <option value="public">Público do condomínio</option>
                 <option value="management">Restrito à gestão</option>
               </select>
             </div>
@@ -215,7 +266,7 @@ export default function DocumentosPage() {
               rows={3}
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
-              className="w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)]"
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">
@@ -228,7 +279,7 @@ export default function DocumentosPage() {
             </button>
             <button
               type="submit"
-              className="rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white"
+              className="rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--accent-fg)]"
             >
               Salvar
             </button>

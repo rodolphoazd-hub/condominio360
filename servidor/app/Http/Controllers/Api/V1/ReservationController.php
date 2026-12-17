@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CommonArea;
 use App\Models\Reservation;
 use App\Models\User;
+use App\Notifications\CondoNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +17,11 @@ class ReservationController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
+
+        if (! $user->isAdministrador() && ! $user->can('reservations.view')) {
+            return response()->json(['message' => 'Sem permissão para visualizar reservas.'], 403);
+        }
+
         $condominiumId = $user->scopedCondominiumId($request->integer('condominium_id') ?: null);
 
         $areasQuery = CommonArea::query()->with('condominium:id,name')->orderBy('name');
@@ -31,7 +37,7 @@ class ReservationController extends Controller
             $reservationsQuery->where('condominium_id', $condominiumId);
         }
 
-        if (! $user->isManagement()) {
+        if (! $user->isAdministrador() && ! $user->can('reservations.manage')) {
             $reservationsQuery->where('user_id', $user->id);
         }
 
@@ -45,6 +51,10 @@ class ReservationController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
+
+        if (! $user->isAdministrador() && ! $user->can('reservations.create')) {
+            return response()->json(['message' => 'Sem permissão para agendar reservas.'], 403);
+        }
 
         $today = now()->toDateString();
         $maxDate = now()->addDays(90)->toDateString();
@@ -94,6 +104,13 @@ class ReservationController extends Controller
 
         $reservation->load(['condominium:id,name', 'commonArea:id,name,capacity,opening_hours', 'user:id,name']);
 
+        $user->notify(new CondoNotification(
+            title: "Reserva confirmada: {$area->name}",
+            body: "Agendamento confirmado para {$validated['reservation_date']} ({$validated['time_slot']}).",
+            category: 'reserva',
+            actionUrl: '/reservas',
+        ));
+
         return response()->json(['data' => $reservation], 201);
     }
 
@@ -104,7 +121,7 @@ class ReservationController extends Controller
 
         $isOwner = (int) $reservation->user_id === (int) $user->id;
         $isCondoManager = $user->canSwitchCondominium()
-            || ($user->isManagement() && (int) $reservation->condominium_id === (int) $user->condominium_id);
+            || ($user->can('reservations.manage') && (int) $reservation->condominium_id === (int) $user->condominium_id);
 
         if (! $isOwner && ! $isCondoManager) {
             return response()->json(['message' => 'Sem permissão para cancelar esta reserva.'], 403);

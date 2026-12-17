@@ -60,9 +60,10 @@ class DashboardController extends Controller
             'created_at' => $a->created_at?->toIso8601String(),
         ]);
 
-        $recentTickets = (clone $ticketsQuery)->with('condominium')->latest()->limit(3)->get()->map(fn (Ticket $t): array => [
+        $recentTickets = (clone $ticketsQuery)->with('condominium')->latest()->limit(5)->get()->map(fn (Ticket $t): array => [
             'type' => 'chamado',
             'id' => $t->id,
+            'protocol' => $t->protocol,
             'title' => $t->title,
             'condominium' => $t->condominium->name,
             'status' => $t->status,

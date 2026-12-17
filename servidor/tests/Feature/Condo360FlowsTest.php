@@ -56,13 +56,24 @@ it('FL-02: enforces announcement audience segmentation on the backend', function
     $morador = User::factory()->create(['condominium_id' => $condo->id]);
     $morador->assignRole('morador');
 
-    $this->actingAs($sindico, 'sanctum')->postJson('/api/v1/announcements', [
+    $created = $this->actingAs($sindico, 'sanctum')->postJson('/api/v1/announcements', [
         'condominium_id' => $condo->id,
         'title' => 'Nota restrita da gestão',
         'body' => 'Somente síndico e administradora devem ler.',
         'audience' => 'management',
         'pinned' => false,
     ])->assertCreated();
+
+    $announcementId = $created->json('data.id');
+
+    $this->actingAs($sindico, 'sanctum')
+        ->patchJson("/api/v1/announcements/{$announcementId}", ['pinned' => true])
+        ->assertOk()
+        ->assertJsonPath('data.pinned', true);
+
+    $this->actingAs($morador, 'sanctum')
+        ->patchJson("/api/v1/announcements/{$announcementId}", ['pinned' => false])
+        ->assertForbidden();
 
     $moradorList = $this->actingAs($morador, 'sanctum')->getJson('/api/v1/announcements')->assertOk();
     $titles = collect($moradorList->json('data'))->pluck('title')->all();

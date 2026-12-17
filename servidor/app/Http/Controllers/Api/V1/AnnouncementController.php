@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Announcement;
 use App\Models\User;
+use App\Notifications\CondoNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
 
 class AnnouncementController extends Controller
 {
@@ -14,6 +16,11 @@ class AnnouncementController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
+
+        if (! $user->isAdministrador() && ! $user->can('announcements.view')) {
+            return response()->json(['message' => 'Sem permissão para visualizar comunicados.'], 403);
+        }
+
         $condominiumId = $user->scopedCondominiumId($request->integer('condominium_id') ?: null);
 
         $query = Announcement::query()
@@ -25,7 +32,7 @@ class AnnouncementController extends Controller
             $query->where('condominium_id', $condominiumId);
         }
 
-        if (! $user->isManagement()) {
+        if (! $user->isAdministrador() && ! $user->can('announcements.manage')) {
             $query->where('audience', 'all');
         }
 
@@ -50,8 +57,8 @@ class AnnouncementController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        if (! $user->isManagement()) {
-            return response()->json(['message' => 'Apenas gestão pode publicar comunicados.'], 403);
+        if (! $user->isAdministrador() && ! $user->can('announcements.manage')) {
+            return response()->json(['message' => 'Sem permissão para publicar comunicados.'], 403);
         }
 
         $validated = $request->validate([
@@ -77,6 +84,50 @@ class AnnouncementController extends Controller
 
         $announcement->load(['condominium:id,name', 'author:id,name']);
 
+        $recipientsQuery = User::query()
+            ->where('id', '!=', $user->id)
+            ->where('condominium_id', $announcement->condominium_id);
+
+        if ($announcement->audience === 'management') {
+            $recipientsQuery->role(['administrador', 'administradora_condominio', 'sindico']);
+        }
+
+        $recipients = $recipientsQuery->get();
+        if ($recipients->isNotEmpty()) {
+            Notification::send(
+                $recipients,
+                new CondoNotification(
+                    title: 'Novo comunicado: '.$announcement->title,
+                    body: mb_strimwidth($announcement->body, 0, 180, '...'),
+                    category: 'comunicado',
+                    actionUrl: '/comunicacao',
+                ),
+            );
+        }
+
         return response()->json(['data' => $announcement], 201);
+    }
+
+    public function update(Request $request, Announcement $announcement): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        if (! $user->isAdministrador() && ! $user->can('announcements.manage')) {
+            return response()->json(['message' => 'Sem permissão para fixar ou desafixar comunicados.'], 403);
+        }
+
+        if (! $user->canSwitchCondominium() && (int) $announcement->condominium_id !== (int) $user->condominium_id) {
+            return response()->json(['message' => 'Acesso negado ao comunicado de outro condomínio.'], 403);
+        }
+
+        $validated = $request->validate([
+            'pinned' => ['required', 'boolean'],
+        ]);
+
+        $announcement->update(['pinned' => (bool) $validated['pinned']]);
+        $announcement->load(['condominium:id,name', 'author:id,name']);
+
+        return response()->json(['data' => $announcement]);
     }
 }

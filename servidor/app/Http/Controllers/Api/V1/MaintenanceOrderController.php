@@ -14,6 +14,11 @@ class MaintenanceOrderController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
+
+        if (! $user->isAdministrador() && ! $user->can('maintenance.view')) {
+            return response()->json(['message' => 'Sem permissão para visualizar manutenção.'], 403);
+        }
+
         $condominiumId = $user->scopedCondominiumId($request->integer('condominium_id') ?: null);
 
         $query = MaintenanceOrder::query()
@@ -24,7 +29,7 @@ class MaintenanceOrderController extends Controller
             $query->where('condominium_id', $condominiumId);
         }
 
-        if (! $user->isManagement()) {
+        if (! $user->isAdministrador() && ! $user->can('maintenance.manage')) {
             $query->where('is_public', true);
         }
 
@@ -38,8 +43,8 @@ class MaintenanceOrderController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        if (! $user->isManagement()) {
-            return response()->json(['message' => 'Apenas gestão pode criar ordens de manutenção.'], 403);
+        if (! $user->isAdministrador() && ! $user->can('maintenance.manage')) {
+            return response()->json(['message' => 'Sem permissão para criar ordens de manutenção.'], 403);
         }
 
         $validated = $request->validate([
@@ -77,8 +82,8 @@ class MaintenanceOrderController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        if (! $user->isManagement()) {
-            return response()->json(['message' => 'Apenas gestão pode atualizar ordens de manutenção.'], 403);
+        if (! $user->isAdministrador() && ! $user->can('maintenance.manage')) {
+            return response()->json(['message' => 'Sem permissão para atualizar ordens de manutenção.'], 403);
         }
 
         if (! $user->canSwitchCondominium() && (int) $maintenanceOrder->condominium_id !== (int) $user->condominium_id) {
