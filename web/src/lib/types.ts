@@ -68,6 +68,7 @@ export interface DashboardData {
   recent_activities: Array<{
     type: "comunicado" | "chamado";
     id: number;
+    protocol?: string;
     title: string;
     condominium: string;
     status: string;

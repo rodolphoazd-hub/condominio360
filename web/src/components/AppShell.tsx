@@ -3,6 +3,7 @@
 import { useAuth } from "@/lib/auth-context";
 import { ROLE_LABELS, type RoleName } from "@/lib/types";
 import {
+  Bell,
   Building2,
   CalendarDays,
   ChevronLeft,
@@ -316,10 +317,10 @@ export function AppShell({
               <Menu className="h-5 w-5" />
             </button>
             <div>
-              <p className="text-xs font-medium text-[var(--muted)]">
-                Condo360 / {title}
+              <p className="text-[11px] font-semibold tracking-[0.12em] text-[var(--muted)] uppercase">
+                Condo360 / Plataforma
               </p>
-              <h1 className="text-xl font-semibold tracking-tight text-[var(--ink)] sm:text-2xl">
+              <h1 className="text-lg font-semibold tracking-tight text-[var(--ink)] sm:text-xl">
                 {title}
               </h1>
             </div>
@@ -355,9 +356,11 @@ export function AppShell({
 
             <Link
               href="/comunicacao"
-              className="rounded-xl border border-[var(--line)] px-3 py-2 text-xs font-medium text-[var(--ink2)] hover:bg-[var(--bg)]"
+              aria-label="Ver avisos e comunicados"
+              title="Avisos e comunicados"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--line)] text-[var(--ink2)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
             >
-              Avisos
+              <Bell className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
         </header>
