@@ -296,7 +296,7 @@ export default function PerfilPage() {
                       Ativadas
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--nav-hover)] px-2.5 py-1 text-xs font-semibold text-[var(--ink2)]">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--track)] px-2.5 py-1 text-xs font-semibold text-[var(--ink2)]">
                       <ShieldOff className="h-3.5 w-3.5" aria-hidden="true" />
                       Desativadas
                     </span>
