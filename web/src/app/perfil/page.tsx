@@ -168,7 +168,7 @@ export default function PerfilPage() {
   return (
     <AppShell title="Minha conta e segurança">
       {user && (
-        <div className="mx-auto max-w-4xl space-y-5">
+        <div className="space-y-5">
           {/* Header */}
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-[var(--ink)]">

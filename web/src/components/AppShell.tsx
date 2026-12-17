@@ -1250,7 +1250,7 @@ export function AppShell({
           </div>
         )}
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-8 sm:py-7">
+        <main className="mx-auto w-full max-w-[1600px] flex-1 px-5 py-6 sm:px-8 sm:py-7">
           {(subtitle || action) && (
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
               <div>
