@@ -56,6 +56,11 @@ export interface AuthUser {
   id: number;
   name: string;
   email: string;
+  avatar_url?: string | null;
+  two_factor?: {
+    enabled: boolean;
+    method: "app" | "email" | null;
+  };
   roles: RoleName[];
   permissions: string[];
   condominium: Condominium | null;

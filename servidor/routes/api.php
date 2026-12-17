@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\DocumentController;
 use App\Http\Controllers\Api\V1\MaintenanceOrderController;
 use App\Http\Controllers\Api\V1\MatrixController;
+use App\Http\Controllers\Api\V1\ProfileSecurityController;
 use App\Http\Controllers\Api\V1\ReservationController;
 use App\Http\Controllers\Api\V1\TicketController;
 use App\Http\Controllers\Api\V1\UserController;
@@ -40,6 +41,14 @@ Route::prefix('v1')->group(function (): void {
         });
         Route::get('/auth/me', [AuthController::class, 'me'])->name('api.v1.auth.me');
         Route::post('/auth/logout', [AuthController::class, 'logout'])->name('api.v1.auth.logout');
+
+        Route::post('/profile/photo', [ProfileSecurityController::class, 'uploadPhoto'])->name('api.v1.profile.photo.upload');
+        Route::delete('/profile/photo', [ProfileSecurityController::class, 'deletePhoto'])->name('api.v1.profile.photo.delete');
+        Route::post('/profile/two-factor/app/setup', [ProfileSecurityController::class, 'setupAppTwoFactor'])->name('api.v1.profile.2fa.app.setup');
+        Route::post('/profile/two-factor/app/confirm', [ProfileSecurityController::class, 'confirmAppTwoFactor'])->name('api.v1.profile.2fa.app.confirm');
+        Route::post('/profile/two-factor/email/setup', [ProfileSecurityController::class, 'setupEmailTwoFactor'])->name('api.v1.profile.2fa.email.setup');
+        Route::post('/profile/two-factor/email/confirm', [ProfileSecurityController::class, 'confirmEmailTwoFactor'])->name('api.v1.profile.2fa.email.confirm');
+        Route::delete('/profile/two-factor', [ProfileSecurityController::class, 'disableTwoFactor'])->name('api.v1.profile.2fa.disable');
 
         Route::get('/notifications/unread-count', function (Request $request): JsonResponse {
             /** @var User $user */

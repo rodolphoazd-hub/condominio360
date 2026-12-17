@@ -598,9 +598,18 @@ export function AppShell({
               href="/perfil"
               className="flex items-center gap-2.5 rounded-lg px-2 py-1 transition hover:bg-[var(--bg)]"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E1F1EE] text-xs font-bold text-[var(--accent)]">
-                {userInitial}
-              </span>
+              {currentUser.avatar_url ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={currentUser.avatar_url}
+                  alt={currentUser.name}
+                  className="h-8 w-8 rounded-full object-cover ring-1 ring-[var(--line)]"
+                />
+              ) : (
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E1F1EE] text-xs font-bold text-[var(--accent)]">
+                  {userInitial}
+                </span>
+              )}
               <span className="hidden text-left leading-tight sm:block">
                 <span className="block text-xs font-semibold text-[var(--ink)]">
                   {currentUser.name}

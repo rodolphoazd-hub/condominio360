@@ -71,6 +71,11 @@ class AuthController extends Controller
             'id' => $user->id,
             'name' => $user->name,
             'email' => $user->email,
+            'avatar_url' => $user->avatar_path ? url('storage/'.$user->avatar_path) : null,
+            'two_factor' => [
+                'enabled' => $user->two_factor_confirmed_at !== null,
+                'method' => $user->two_factor_method,
+            ],
             'roles' => $user->getRoleNames()->values(),
             'permissions' => $user->getAllPermissions()->pluck('name')->values(),
             'condominium' => $user->condominium?->only(['id', 'name', 'code', 'city']),
