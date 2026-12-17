@@ -40,9 +40,10 @@ vi.mock("@/lib/auth-context", () => ({
 describe("AppShell sidebar design and collapse", () => {
   beforeEach(() => {
     window.localStorage.clear();
+    window.sessionStorage.clear();
   });
 
-  it("exibe grupos do menu lateral e recolhe para modo somente ícone", async () => {
+  it("abre apenas o grupo clicado (accordion) e recolhe para modo somente ícone", async () => {
     const user = userEvent.setup();
     render(
       <AppShell title="Painel">
@@ -53,9 +54,16 @@ describe("AppShell sidebar design and collapse", () => {
     expect(screen.getAllByText("Condo360").length).toBeGreaterThan(0);
     expect(screen.getByPlaceholderText("Buscar no menu")).toBeInTheDocument();
     expect(screen.getByText("Cadastros")).toBeInTheDocument();
-    expect(screen.getByText("Mais cadastros")).toBeInTheDocument();
     expect(screen.getByText("Convivência")).toBeInTheDocument();
     expect(screen.getByText("Operação")).toBeInTheDocument();
+
+    // Clicking Cadastros opens only Cadastros; clicking Convivência closes Cadastros
+    await user.click(screen.getByRole("button", { name: "Cadastros" }));
+    expect(screen.getByText("Mais cadastros")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Convivência" }));
+    expect(screen.queryByText("Mais cadastros")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Comunicação" })).toBeInTheDocument();
 
     const collapseBtn = screen.getByRole("button", { name: "Recolher menu lateral" });
     await user.click(collapseBtn);

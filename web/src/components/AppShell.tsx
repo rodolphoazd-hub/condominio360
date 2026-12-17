@@ -16,7 +16,6 @@ import {
   Folder,
   FolderOpen,
   Grid3x3,
-  KeyRound,
   LayoutGrid,
   LogOut,
   Megaphone,
@@ -72,6 +71,19 @@ const SIDEBAR_STORAGE_KEY = "condo360_sidebar_collapsed";
 const THEME_STORAGE_KEY = "condo360_theme";
 const SHORTCUTS_STORAGE_KEY = "condo360_shortcuts";
 const RECENT_STORAGE_KEY = "condo360_recent_screens";
+const OPEN_GROUP_STORAGE_KEY = "condo360_open_group";
+const OPEN_SUBGROUP_STORAGE_KEY = "condo360_open_subgroup";
+
+const ROUTE_TO_GROUP: Record<string, { group: string; subgroup?: string }> = {
+  "/matriz": { group: "cadastros" },
+  "/usuarios": { group: "cadastros" },
+  "/documentos": { group: "cadastros", subgroup: "mais_cadastros" },
+  "/comunicacao": { group: "convivencia" },
+  "/reservas": { group: "convivencia" },
+  "/chamados": { group: "operacao" },
+  "/manutencao": { group: "operacao" },
+  "/perfil": { group: "sistema" },
+};
 
 interface ScreenMeta {
   href: string;
@@ -160,12 +172,19 @@ export function AppShell({
   );
   const [recentPaths, setRecentPaths] = useState<string[]>(() => recordRecentPath(pathname));
   const [menuSearch, setMenuSearch] = useState("");
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
-    cadastros: true,
-    mais_cadastros: true,
-    convivencia: true,
-    operacao: true,
-    sistema: false,
+  const [openGroup, setOpenGroup] = useState<string | null>(() => {
+    if (typeof window !== "undefined") {
+      const saved = window.sessionStorage.getItem(OPEN_GROUP_STORAGE_KEY);
+      if (saved !== null) return saved || null;
+    }
+    return ROUTE_TO_GROUP[pathname]?.group ?? null;
+  });
+  const [openSubgroup, setOpenSubgroup] = useState<string | null>(() => {
+    if (typeof window !== "undefined") {
+      const saved = window.sessionStorage.getItem(OPEN_SUBGROUP_STORAGE_KEY);
+      if (saved !== null) return saved || null;
+    }
+    return ROUTE_TO_GROUP[pathname]?.subgroup ?? null;
   });
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
@@ -270,7 +289,23 @@ export function AppShell({
   }
 
   function toggleGroup(key: string) {
-    setOpenGroups((prev) => ({ ...prev, [key]: !prev[key] }));
+    setOpenGroup((prev) => {
+      const next = prev === key ? null : key;
+      if (typeof window !== "undefined") {
+        window.sessionStorage.setItem(OPEN_GROUP_STORAGE_KEY, next ?? "");
+      }
+      return next;
+    });
+  }
+
+  function toggleSubgroup(key: string) {
+    setOpenSubgroup((prev) => {
+      const next = prev === key ? null : key;
+      if (typeof window !== "undefined") {
+        window.sessionStorage.setItem(OPEN_SUBGROUP_STORAGE_KEY, next ?? "");
+      }
+      return next;
+    });
   }
 
   if (loading || !user) {
@@ -336,12 +371,7 @@ export function AppShell({
       key: "sistema",
       label: "Sistema",
       icon: Settings,
-      items: [
-        { href: "/perfil", label: "Meu perfil", icon: User },
-        ...(isAdministrador
-          ? [{ href: "/usuarios", label: "Permissões (ACL)", icon: KeyRound }]
-          : []),
-      ],
+      items: [{ href: "/perfil", label: "Meu perfil", icon: User }],
     },
   ];
 
@@ -521,12 +551,7 @@ export function AppShell({
 
                 <div className="space-y-1">
                   {visibleGroups.map((group) => {
-                    const hasActiveChild =
-                      group.items.some((i) => i.href === pathname) ||
-                      (group.subgroups ?? []).some((s) =>
-                        s.items.some((i) => i.href === pathname),
-                      );
-                    const isOpen = q ? true : (openGroups[group.key] ?? hasActiveChild);
+                    const isOpen = q ? true : openGroup === group.key;
                     const GroupIcon = group.icon;
 
                     return (
@@ -572,13 +597,13 @@ export function AppShell({
                             })}
 
                             {(group.subgroups ?? []).map((sub) => {
-                              const subOpen = q ? true : (openGroups[sub.key] ?? true);
+                              const subOpen = q ? true : openSubgroup === sub.key;
                               const SubIcon = sub.icon;
                               return (
                                 <div key={sub.key} className="pt-0.5">
                                   <button
                                     type="button"
-                                    onClick={() => toggleGroup(sub.key)}
+                                    onClick={() => toggleSubgroup(sub.key)}
                                     aria-expanded={subOpen}
                                     className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-[12px] font-medium text-[var(--ink2)] transition hover:bg-[var(--nav-hover)] hover:text-[var(--ink)]"
                                   >
