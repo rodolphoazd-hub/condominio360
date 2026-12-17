@@ -99,41 +99,49 @@ export default function LoginPage() {
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
-      {/* Left Brand Panel */}
-      <aside className="flex flex-col justify-between bg-[#6EB6AE] p-8 text-[#0A1F1D] sm:p-12">
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/95 text-[#0F766E]">
-            <Building2 className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+      {/* Left Brand Panel with Condominium Architectural Background */}
+      <aside
+        className="relative flex flex-col justify-between overflow-hidden bg-[#0A1D1B] bg-cover bg-center p-8 text-white sm:p-12"
+        style={{ backgroundImage: "url('/images/condo-login-bg.jpg')" }}
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#071816]/85 via-[#0B2421]/70 to-[#061513]/90"
+        />
+
+        <div className="relative z-10 flex items-center gap-2.5">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#5EEAD4] text-[#071A17] shadow-sm">
+            <Building2 className="h-4.5 w-4.5" strokeWidth={2.2} aria-hidden="true" />
           </span>
           <span className="text-xl font-bold tracking-tight text-white">Condo360</span>
         </div>
 
-        <div className="my-12 max-w-lg space-y-5">
-          <h1 className="text-3xl font-bold tracking-tight text-[#081A18] sm:text-4xl">
+        <div className="relative z-10 my-12 max-w-lg space-y-5">
+          <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
             Bem-vindo ao Condo360
           </h1>
-          <p className="text-base font-medium text-[#11312E]">
+          <p className="text-base font-medium text-[#D6EAE6]">
             Gestão operacional e comunicação condominial em um só lugar.
           </p>
 
-          <ul className="space-y-2.5 pt-2 text-sm text-[#153935]">
+          <ul className="space-y-2.5 pt-2 text-sm text-[#CBE3DF]">
             <li className="flex items-start gap-2.5">
-              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#0A1F1D]" />
+              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#5EEAD4]" />
               <span>Comunicação oficial segmentada por condomínio e perfil</span>
             </li>
             <li className="flex items-start gap-2.5">
-              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#0A1F1D]" />
+              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#5EEAD4]" />
               <span>Chamados com protocolo, reservas sem conflito e manutenção</span>
             </li>
             <li className="flex items-start gap-2.5">
-              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#0A1F1D]" />
+              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#5EEAD4]" />
               <span>Painel em tempo real com controle de acesso por perfil (ACL)</span>
             </li>
           </ul>
         </div>
 
-        <div className="flex items-center gap-2 text-xs font-medium text-[#153935]">
-          <Globe className="h-3.5 w-3.5" aria-hidden="true" />
+        <div className="relative z-10 flex items-center gap-2 text-xs font-medium text-[#A9C9C4]">
+          <Globe className="h-3.5 w-3.5 text-[#5EEAD4]" aria-hidden="true" />
           <span>condo360.com.br</span>
         </div>
       </aside>
