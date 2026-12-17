@@ -72,15 +72,9 @@ function resolveInitialCondominiumId(u: AuthUser | null): number | null {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(() =>
-    getAccessToken() ? readCachedUser() : null,
-  );
-  const [loading, setLoading] = useState<boolean>(() =>
-    Boolean(getAccessToken()) && !readCachedUser(),
-  );
-  const [selectedCondominiumId, setSelectedCondominiumId] = useState<number | null>(() =>
-    resolveInitialCondominiumId(getAccessToken() ? readCachedUser() : null),
-  );
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [selectedCondominiumId, setSelectedCondominiumId] = useState<number | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [isOffline, setIsOffline] = useState<boolean>(false);
 
@@ -108,7 +102,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const token = getAccessToken();
     if (!token) {
+      queueMicrotask(() => setLoading(false));
       return;
+    }
+
+    const cached = readCachedUser();
+    if (cached) {
+      queueMicrotask(() => {
+        setUser(cached);
+        setSelectedCondominiumId(resolveInitialCondominiumId(cached));
+        setLoading(false);
+      });
     }
 
     api
