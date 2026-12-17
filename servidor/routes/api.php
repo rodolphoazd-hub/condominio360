@@ -25,6 +25,8 @@ Route::prefix('v1')->group(function (): void {
     ]))->name('api.v1.health');
 
     Route::post('/auth/login', [AuthController::class, 'login'])->name('api.v1.auth.login');
+    Route::post('/auth/resident-code/request', [AuthController::class, 'requestResidentCode'])->name('api.v1.auth.resident-code.request');
+    Route::post('/auth/resident-code/verify', [AuthController::class, 'verifyResidentCode'])->name('api.v1.auth.resident-code.verify');
 
     Route::middleware('auth:sanctum')->group(function (): void {
         Route::get('/condominiums', [CondominiumController::class, 'index'])->name('api.v1.condominiums.index');

@@ -32,6 +32,7 @@ interface AuthContextValue {
   toast: ToastMessage | null;
   notify: (kind: "success" | "error", text: string) => void;
   login: (email: string, password: string) => Promise<void>;
+  loginWithCode: (email: string, code: string) => Promise<void>;
   refreshUser: () => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -109,6 +110,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const loginWithCode = useCallback(async (email: string, code: string) => {
+    const res = await api.post<{
+      access_token: string;
+      notifications_token: string;
+      user: AuthUser;
+    }>("/auth/resident-code/verify", { email, code, device_name: "web" });
+
+    setSessionTokens(res.data.access_token, res.data.notifications_token);
+    setUser(res.data.user);
+    const canSwitch =
+      res.data.user.roles.includes("administrador") ||
+      (res.data.user.roles.includes("administradora_condominio") && !res.data.user.condominium);
+    if (!canSwitch && res.data.user.condominium) {
+      setSelectedCondominiumId(res.data.user.condominium.id);
+    } else {
+      setSelectedCondominiumId(null);
+    }
+  }, []);
+
   const refreshUser = useCallback(async () => {
     const res = await api.get<AuthUser>("/auth/me");
     setUser(res.data);
@@ -156,6 +176,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       toast,
       notify,
       login,
+      loginWithCode,
       refreshUser,
       logout,
     };
@@ -167,6 +188,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     toast,
     notify,
     login,
+    loginWithCode,
     refreshUser,
     logout,
   ]);
