@@ -63,7 +63,11 @@ describe("AppShell sidebar design and collapse", () => {
 
     await user.click(screen.getByRole("button", { name: "Convivência" }));
     expect(screen.queryByText("Mais cadastros")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Comunicação" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Comunicados" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Reservas" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Registro de ocorrência" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Telefones úteis" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Solicitar mudança" })).toBeInTheDocument();
 
     const collapseBtn = screen.getByRole("button", { name: "Recolher menu lateral" });
     await user.click(collapseBtn);

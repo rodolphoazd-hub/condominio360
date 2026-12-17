@@ -167,3 +167,166 @@ export interface MaintenanceOrder {
   is_public: boolean;
   condominium: { id: number; name: string };
 }
+
+export interface VehicleItem {
+  id: number;
+  condominium_id: number;
+  unit_id: number | null;
+  user_id: number;
+  type: "carro" | "moto" | "bicicleta";
+  brand: string | null;
+  model: string;
+  color: string;
+  plate: string | null;
+  parking_spot: string | null;
+  notes: string | null;
+  created_at: string;
+  condominium: { id: number; name: string };
+  unit: { id: number; code: string } | null;
+  user: { id: number; name: string };
+}
+
+export interface NotificationItem {
+  id: string;
+  title: string;
+  body: string;
+  category: string;
+  action_url: string | null;
+  read_at: string | null;
+  created_at: string | null;
+}
+
+export interface OccurrenceItem {
+  id: number;
+  condominium_id: number;
+  unit_id: number | null;
+  user_id: number;
+  protocol: string;
+  category: string;
+  title: string;
+  description: string;
+  location: string | null;
+  occurred_at: string;
+  status: "registrada" | "em_analise" | "resolvida" | "arquivada";
+  management_response: string | null;
+  created_at: string;
+  condominium: { id: number; name: string };
+  unit: { id: number; code: string } | null;
+  user: { id: number; name: string };
+}
+
+export interface UsefulContactItem {
+  id: number;
+  condominium_id: number;
+  name: string;
+  category: string;
+  phone: string;
+  whatsapp: string | null;
+  hours: string | null;
+  notes: string | null;
+  is_emergency: boolean;
+  condominium: { id: number; name: string };
+}
+
+export interface MoveRequestItem {
+  id: number;
+  condominium_id: number;
+  unit_id: number | null;
+  user_id: number;
+  type: "entrada" | "saida";
+  move_date: string;
+  time_slot: string;
+  carrier_name: string | null;
+  carrier_phone: string | null;
+  notes: string | null;
+  status: "pendente" | "aprovada" | "recusada" | "concluida";
+  management_notes: string | null;
+  created_at: string;
+  condominium: { id: number; name: string };
+  unit: { id: number; code: string } | null;
+  user: { id: number; name: string };
+}
+
+export interface UnitItem {
+  id: number;
+  condominium_id: number;
+  code: string;
+  block: string | null;
+  number: string;
+  condominium: { id: number; name: string };
+}
+
+export interface SupplierItem {
+  id: number;
+  condominium_id: number;
+  name: string;
+  category: string;
+  document: string | null;
+  contact_name: string | null;
+  phone: string;
+  email: string | null;
+  status: "ativo" | "inativo";
+  notes: string | null;
+  condominium: { id: number; name: string };
+}
+
+export interface EmployeeItem {
+  id: number;
+  condominium_id: number;
+  name: string;
+  role_title: string;
+  shift: string | null;
+  phone: string | null;
+  email: string | null;
+  document: string | null;
+  hired_at: string | null;
+  status: "ativo" | "ferias" | "afastado" | "desligado";
+  notes: string | null;
+  condominium: { id: number; name: string };
+}
+
+export interface PetItem {
+  id: number;
+  condominium_id: number;
+  unit_id: number | null;
+  user_id: number;
+  name: string;
+  species: "cachorro" | "gato" | "ave" | "outro";
+  breed: string | null;
+  size: "pequeno" | "medio" | "grande";
+  color: string | null;
+  vaccinated: boolean;
+  notes: string | null;
+  condominium: { id: number; name: string };
+  unit: { id: number; code: string } | null;
+  user: { id: number; name: string };
+}
+
+export interface CondominiumDetails {
+  id: number;
+  name: string;
+  code: string;
+  city: string;
+  cnpj: string | null;
+  address: string | null;
+  phone: string | null;
+  email: string | null;
+  convention_text: string | null;
+  internal_rules_text: string | null;
+  convention_updated_at: string | null;
+  units_count: number;
+  common_areas_count: number;
+}
+
+export interface AuditLogItem {
+  id: number;
+  condominium_id: number | null;
+  user_id: number | null;
+  user_name: string;
+  module: string;
+  action: string;
+  description: string;
+  ip_address: string | null;
+  created_at: string;
+  condominium: { id: number; name: string } | null;
+}

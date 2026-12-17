@@ -18,9 +18,15 @@ class ProfileSecurityController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        $request->validate([
-            'photo' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-        ]);
+        $request->validate(
+            [
+                'photo' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+            ],
+            [
+                'photo.max' => 'A imagem excede o limite de 10 MB.',
+                'photo.mimes' => 'Formato inválido. Use JPG, PNG ou WEBP.',
+            ],
+        );
 
         if ($user->avatar_path) {
             Storage::disk('public')->delete($user->avatar_path);

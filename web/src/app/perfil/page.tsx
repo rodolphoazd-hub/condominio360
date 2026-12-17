@@ -18,6 +18,65 @@ import {
 import { useRouter } from "next/navigation";
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 
+const MAX_RAW_PHOTO_BYTES = 10 * 1024 * 1024;
+const MAX_AVATAR_DIMENSION = 640;
+
+async function optimizeAvatarFile(file: File): Promise<File> {
+  if (typeof window === "undefined") return file;
+
+  return new Promise((resolve) => {
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+
+      let width = img.naturalWidth || img.width;
+      let height = img.naturalHeight || img.height;
+
+      if (width > MAX_AVATAR_DIMENSION || height > MAX_AVATAR_DIMENSION) {
+        const scale = Math.min(MAX_AVATAR_DIMENSION / width, MAX_AVATAR_DIMENSION / height);
+        width = Math.max(1, Math.round(width * scale));
+        height = Math.max(1, Math.round(height * scale));
+      }
+
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+
+      if (!ctx) {
+        resolve(file);
+        return;
+      }
+
+      ctx.drawImage(img, 0, 0, width, height);
+
+      const outputMime = file.type === "image/png" ? "image/webp" : "image/jpeg";
+      const outputExt = outputMime === "image/webp" ? "webp" : "jpg";
+
+      canvas.toBlob(
+        (blob) => {
+          if (!blob || blob.size >= file.size) {
+            resolve(file);
+            return;
+          }
+          resolve(new File([blob], `avatar.${outputExt}`, { type: outputMime }));
+        },
+        outputMime,
+        0.86,
+      );
+    };
+
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(file);
+    };
+
+    img.src = objectUrl;
+  });
+}
+
 export default function PerfilPage() {
   const router = useRouter();
   const { user, isOffline, logout, notify, refreshUser } = useAuth();
@@ -40,27 +99,26 @@ export default function PerfilPage() {
     const file = event.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 2 * 1024 * 1024) {
-      notify("error", "A imagem deve ter no máximo 2 MB.");
+    if (file.size > MAX_RAW_PHOTO_BYTES) {
+      notify("error", "A imagem deve ter no máximo 10 MB.");
       event.target.value = "";
       return;
     }
 
-    const formData = new FormData();
-    formData.append("photo", file);
-
     setUploadingPhoto(true);
     try {
-      await api.post("/profile/photo", formData, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
+      const optimizedFile = await optimizeAvatarFile(file);
+      const formData = new FormData();
+      formData.append("photo", optimizedFile);
+
+      await api.post("/profile/photo", formData);
       await refreshUser();
       notify("success", "Foto de perfil atualizada.");
     } catch (err) {
       const msg =
         axios.isAxiosError(err) && err.response?.data?.message
           ? String(err.response.data.message)
-          : "Não foi possível enviar a foto. Use JPG, PNG ou WEBP de até 2 MB.";
+          : "Não foi possível enviar a foto. Use JPG, PNG ou WEBP de até 10 MB.";
       notify("error", msg);
     } finally {
       setUploadingPhoto(false);
@@ -201,8 +259,8 @@ export default function PerfilPage() {
 
               <div className="space-y-2.5">
                 <p className="text-xs text-[var(--muted)]">
-                  JPG, PNG ou WEBP de até 2 MB. Aparece no menu do topo. Sem foto, mostramos as suas
-                  iniciais.
+                  JPG, PNG ou WEBP de até 10 MB (otimizada automaticamente). Aparece no menu do
+                  topo. Sem foto, mostramos as suas iniciais.
                 </p>
 
                 <div className="flex flex-wrap items-center gap-2">

@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Notifications\CondoNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
 
 class TicketController extends Controller
 {
@@ -93,6 +95,26 @@ class TicketController extends Controller
 
         $ticket->load(['condominium:id,name', 'author:id,name', 'unit:id,code']);
 
+        $managers = User::query()
+            ->where('id', '!=', $user->id)
+            ->where(function ($query) use ($condominiumId): void {
+                $query->where('condominium_id', $condominiumId)
+                    ->role(['administradora_condominio', 'sindico']);
+            })
+            ->get();
+
+        if ($managers->isNotEmpty()) {
+            Notification::send(
+                $managers,
+                new CondoNotification(
+                    title: "Novo chamado {$ticket->protocol}",
+                    body: "{$ticket->title} — aberto por {$user->name}.",
+                    category: 'chamado',
+                    actionUrl: '/chamados',
+                ),
+            );
+        }
+
         return response()->json(['data' => $ticket], 201);
     }
 
@@ -116,6 +138,23 @@ class TicketController extends Controller
 
         $ticket->update($validated);
         $ticket->load(['condominium:id,name', 'author:id,name', 'unit:id,code']);
+
+        if ($ticket->author && $ticket->author->id !== $user->id) {
+            $statusNames = [
+                'aberto' => 'Aberto',
+                'em_atendimento' => 'Em atendimento',
+                'resolvido' => 'Resolvido',
+                'encerrado' => 'Encerrado',
+            ];
+            $statusLabel = $statusNames[$ticket->status] ?? $ticket->status;
+
+            $ticket->author->notify(new CondoNotification(
+                title: "Chamado {$ticket->protocol} atualizado",
+                body: "Status alterado para {$statusLabel}.".($ticket->assignee_name ? " Responsável: {$ticket->assignee_name}." : ''),
+                category: 'chamado',
+                actionUrl: '/chamados',
+            ));
+        }
 
         return response()->json(['data' => $ticket]);
     }

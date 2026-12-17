@@ -1,22 +1,30 @@
 "use client";
 
+import { api, PUSH_TOKEN_COOKIE } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { ROLE_LABELS, type RoleName } from "@/lib/types";
+import { ROLE_LABELS, type NotificationItem, type RoleName } from "@/lib/types";
+import Cookies from "js-cookie";
 import {
+  AlertTriangle,
+  BadgeCheck,
   Bell,
   Bookmark,
   BookmarkCheck,
   BookmarkPlus,
   BookOpen,
+  Briefcase,
   Building2,
   CalendarDays,
+  Car,
   Check,
   ChevronDown,
   ChevronRight,
   Folder,
   FolderOpen,
   Grid3x3,
+  History,
   LayoutGrid,
+  Lock,
   LogOut,
   Megaphone,
   Menu,
@@ -25,13 +33,15 @@ import {
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
+  PawPrint,
+  Phone,
   Search,
   Settings,
   ShieldCheck,
   Sparkles,
   Star,
   Sun,
-  User,
+  Truck,
   UserCog,
   Users,
   Wallet,
@@ -42,7 +52,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 interface NavLeaf {
   href: string;
@@ -79,12 +89,22 @@ const OPEN_SUBGROUP_STORAGE_KEY = "condo360_open_subgroup";
 const ROUTE_TO_GROUP: Record<string, { group: string; subgroup?: string }> = {
   "/matriz": { group: "cadastros" },
   "/usuarios": { group: "cadastros" },
-  "/documentos": { group: "cadastros", subgroup: "mais_cadastros" },
+  "/unidades": { group: "cadastros" },
+  "/fornecedores": { group: "cadastros" },
+  "/funcionarios": { group: "cadastros" },
+  "/veiculos": { group: "cadastros" },
+  "/pets": { group: "cadastros" },
   "/comunicacao": { group: "convivencia" },
   "/reservas": { group: "convivencia" },
+  "/ocorrencias": { group: "convivencia" },
+  "/telefones-uteis": { group: "convivencia" },
+  "/mudancas": { group: "convivencia" },
   "/chamados": { group: "operacao" },
   "/manutencao": { group: "operacao" },
+  "/sistema/condominio": { group: "sistema" },
+  "/sistema/convencao": { group: "sistema" },
   "/perfil": { group: "sistema" },
+  "/sistema/auditoria": { group: "sistema" },
 };
 
 interface ScreenMeta {
@@ -96,14 +116,25 @@ interface ScreenMeta {
 
 const SCREEN_CATALOG: Record<string, ScreenMeta> = {
   "/dashboard": { href: "/dashboard", label: "Painel", category: "Visão geral", icon: LayoutGrid },
-  "/comunicacao": { href: "/comunicacao", label: "Comunicação", category: "Convivência", icon: Megaphone },
-  "/chamados": { href: "/chamados", label: "Chamados", category: "Operação", icon: MessageSquareText },
+  "/documentos": { href: "/documentos", label: "Documentos", category: "Documentos", icon: Folder },
+  "/comunicacao": { href: "/comunicacao", label: "Comunicados", category: "Convivência", icon: Megaphone },
   "/reservas": { href: "/reservas", label: "Reservas", category: "Convivência", icon: CalendarDays },
-  "/documentos": { href: "/documentos", label: "Documentos", category: "Cadastros", icon: Folder },
+  "/ocorrencias": { href: "/ocorrencias", label: "Registro de ocorrência", category: "Convivência", icon: AlertTriangle },
+  "/telefones-uteis": { href: "/telefones-uteis", label: "Telefones úteis", category: "Convivência", icon: Phone },
+  "/mudancas": { href: "/mudancas", label: "Solicitar mudança", category: "Convivência", icon: Truck },
+  "/chamados": { href: "/chamados", label: "Chamados", category: "Operação", icon: MessageSquareText },
   "/manutencao": { href: "/manutencao", label: "Manutenção", category: "Operação", icon: Wrench },
+  "/unidades": { href: "/unidades", label: "Unidades", category: "Cadastros", icon: Building2 },
+  "/fornecedores": { href: "/fornecedores", label: "Fornecedores", category: "Cadastros", icon: Briefcase },
+  "/funcionarios": { href: "/funcionarios", label: "Funcionários", category: "Cadastros", icon: BadgeCheck },
+  "/veiculos": { href: "/veiculos", label: "Veículos e Bicicletas", category: "Cadastros", icon: Car },
+  "/pets": { href: "/pets", label: "Pets", category: "Cadastros", icon: PawPrint },
   "/matriz": { href: "/matriz", label: "Matriz do Condomínio", category: "Cadastros", icon: Grid3x3 },
   "/usuarios": { href: "/usuarios", label: "Usuários e Perfis", category: "Cadastros", icon: ShieldCheck },
-  "/perfil": { href: "/perfil", label: "Minha conta", category: "Sistema", icon: User },
+  "/sistema/condominio": { href: "/sistema/condominio", label: "Condomínio", category: "Sistema", icon: Building2 },
+  "/sistema/convencao": { href: "/sistema/convencao", label: "Convenção", category: "Sistema", icon: BookOpen },
+  "/perfil": { href: "/perfil", label: "Segurança", category: "Sistema", icon: Lock },
+  "/sistema/auditoria": { href: "/sistema/auditoria", label: "Auditoria", category: "Sistema", icon: History },
 };
 
 function readStoredPaths(key: string): string[] {
@@ -125,6 +156,24 @@ function recordRecentPath(path: string): string[] {
   const next = [path, ...existing].slice(0, 6);
   window.localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(next));
   return next;
+}
+
+function formatRelativeTime(iso: string | null): string {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const diffSeconds = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
+  if (diffSeconds < 60) return "agora há pouco";
+  const diffMinutes = Math.floor(diffSeconds / 60);
+  if (diffMinutes < 60) {
+    return diffMinutes === 1 ? "há 1 minuto" : `há ${diffMinutes} minutos`;
+  }
+  const diffHours = Math.floor(diffMinutes / 60);
+  if (diffHours < 24) {
+    return diffHours === 1 ? "há cerca de 1 hora" : `há cerca de ${diffHours} horas`;
+  }
+  const diffDays = Math.floor(diffHours / 24);
+  return diffDays === 1 ? "há 1 dia" : `há ${diffDays} dias`;
 }
 
 function applyTheme(mode: ThemeMode) {
@@ -152,11 +201,14 @@ export function AppShell({
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const userMenuRef = useRef<HTMLDivElement | null>(null);
   const shortcutsMenuRef = useRef<HTMLDivElement | null>(null);
+  const notificationsMenuRef = useRef<HTMLDivElement | null>(null);
+  const lastPushedIdRef = useRef<string | null>(null);
   const {
     user,
     loading,
     isOffline,
     isAdministrador,
+    isManagement,
     canSwitchCondominium,
     canManageMatrix,
     hasPermission,
@@ -169,6 +221,18 @@ export function AppShell({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [loadingNotifications, setLoadingNotifications] = useState(false);
+  const [pushPermission, setPushPermission] = useState<NotificationPermission | "unsupported">(
+    () => {
+      if (typeof window === "undefined" || typeof window.Notification === "undefined") {
+        return "unsupported";
+      }
+      return window.Notification.permission;
+    },
+  );
   const [shortcuts, setShortcuts] = useState<string[]>(() =>
     readStoredPaths(SHORTCUTS_STORAGE_KEY),
   );
@@ -229,6 +293,7 @@ export function AppShell({
       } else if (event.key === "Escape") {
         setUserMenuOpen(false);
         setShortcutsOpen(false);
+        setNotificationsOpen(false);
       }
     }
     window.addEventListener("keydown", onKeyDown);
@@ -236,7 +301,7 @@ export function AppShell({
   }, [collapsed]);
 
   useEffect(() => {
-    if (!userMenuOpen && !shortcutsOpen) return;
+    if (!userMenuOpen && !shortcutsOpen && !notificationsOpen) return;
     function onPointerDown(event: MouseEvent) {
       const target = event.target as Node;
       if (userMenuRef.current && !userMenuRef.current.contains(target)) {
@@ -245,10 +310,144 @@ export function AppShell({
       if (shortcutsMenuRef.current && !shortcutsMenuRef.current.contains(target)) {
         setShortcutsOpen(false);
       }
+      if (notificationsMenuRef.current && !notificationsMenuRef.current.contains(target)) {
+        setNotificationsOpen(false);
+      }
     }
     document.addEventListener("mousedown", onPointerDown);
     return () => document.removeEventListener("mousedown", onPointerDown);
-  }, [userMenuOpen, shortcutsOpen]);
+  }, [userMenuOpen, shortcutsOpen, notificationsOpen]);
+
+  const fetchNotifications = useCallback(async () => {
+    if (!user || isOffline) return;
+    setLoadingNotifications(true);
+    try {
+      const res = await api.get<{ unread_count: number; data: NotificationItem[] }>("/notifications");
+      setNotifications(res.data.data ?? []);
+      setUnreadCount(res.data.unread_count ?? 0);
+      const newestUnread = res.data.data?.find((item) => !item.read_at);
+      if (newestUnread) {
+        lastPushedIdRef.current = newestUnread.id;
+      }
+    } catch {
+      // Silently ignore network errors in background/test environments
+    } finally {
+      setLoadingNotifications(false);
+    }
+  }, [user, isOffline]);
+
+  const pollUnreadNotifications = useCallback(async () => {
+    if (!user || isOffline) return;
+    try {
+      const pushToken = Cookies.get(PUSH_TOKEN_COOKIE);
+      const res = await api.get<{
+        unread_count: number;
+        latest?: { id: string; title: string; body: string; action_url: string | null } | null;
+      }>("/notifications/unread-count", {
+        headers: pushToken ? { Authorization: `Bearer ${pushToken}` } : undefined,
+      });
+
+      setUnreadCount(res.data.unread_count ?? 0);
+
+      const latest = res.data.latest;
+      if (latest && latest.id !== lastPushedIdRef.current) {
+        const isFirstCheck = lastPushedIdRef.current === null;
+        lastPushedIdRef.current = latest.id;
+
+        if (
+          !isFirstCheck &&
+          typeof window !== "undefined" &&
+          typeof window.Notification !== "undefined" &&
+          window.Notification.permission === "granted"
+        ) {
+          const nativeNotification = new window.Notification(latest.title, {
+            body: latest.body,
+          });
+          nativeNotification.onclick = () => {
+            window.focus();
+            if (latest.action_url) {
+              router.push(latest.action_url);
+            }
+          };
+        }
+      }
+    } catch {
+      // Ignore transient polling failures
+    }
+  }, [user, isOffline, router]);
+
+  useEffect(() => {
+    if (!user || isOffline) return;
+    const initialTimer = window.setTimeout(() => {
+      void pollUnreadNotifications();
+    }, 0);
+    const intervalTimer = window.setInterval(() => {
+      void pollUnreadNotifications();
+    }, 30000);
+    return () => {
+      window.clearTimeout(initialTimer);
+      window.clearInterval(intervalTimer);
+    };
+  }, [user, isOffline, pollUnreadNotifications]);
+
+  function handleOpenNotifications() {
+    setUserMenuOpen(false);
+    setShortcutsOpen(false);
+    setNotificationsOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        void fetchNotifications();
+      }
+      return next;
+    });
+  }
+
+  async function handleMarkNotificationRead(item: NotificationItem) {
+    if (!item.read_at) {
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === item.id ? { ...n, read_at: new Date().toISOString() } : n)),
+      );
+      setUnreadCount((prev) => Math.max(0, prev - 1));
+      try {
+        const res = await api.patch<{ unread_count: number }>(`/notifications/${item.id}/read`);
+        setUnreadCount(res.data.unread_count ?? 0);
+      } catch {
+        // Keep optimistic UI state
+      }
+    }
+    setNotificationsOpen(false);
+    if (item.action_url) {
+      router.push(item.action_url);
+    }
+  }
+
+  async function handleMarkAllRead() {
+    if (unreadCount === 0) return;
+    setNotifications((prev) =>
+      prev.map((n) => (n.read_at ? n : { ...n, read_at: new Date().toISOString() })),
+    );
+    setUnreadCount(0);
+    try {
+      await api.post("/notifications/read-all");
+    } catch {
+      notify("error", "Não foi possível marcar todas como lidas.");
+    }
+  }
+
+  async function handleEnableBrowserPush() {
+    if (typeof window === "undefined" || typeof window.Notification === "undefined") return;
+    try {
+      const result = await window.Notification.requestPermission();
+      setPushPermission(result);
+      if (result === "granted") {
+        notify("success", "Notificações push ativadas neste navegador.");
+      } else if (result === "denied") {
+        notify("error", "Permissão de notificações bloqueada no navegador.");
+      }
+    } catch {
+      notify("error", "Não foi possível ativar notificações push.");
+    }
+  }
 
   function toggleShortcut(href: string) {
     setShortcuts((prev) => {
@@ -277,6 +476,7 @@ export function AppShell({
   function handleOpenShortcuts() {
     setRecentPaths(recordRecentPath(pathname));
     setUserMenuOpen(false);
+    setNotificationsOpen(false);
     setShortcutsOpen((prev) => !prev);
   }
 
@@ -339,6 +539,9 @@ export function AppShell({
 
   const topItems: NavLeaf[] = [
     { href: "/dashboard", label: "Painel", icon: LayoutGrid },
+    ...(!isManagement && hasPermission("documents.view")
+      ? [{ href: "/documentos", label: "Documentos", icon: Folder }]
+      : []),
   ];
 
   const allGroups: NavGroup[] = [
@@ -347,6 +550,18 @@ export function AppShell({
       label: "Cadastros",
       icon: Building2,
       items: [
+        ...(isManagement
+          ? [
+              { href: "/unidades", label: "Unidades", icon: Building2 },
+              { href: "/fornecedores", label: "Fornecedores", icon: Briefcase },
+              { href: "/funcionarios", label: "Funcionários", icon: BadgeCheck },
+            ]
+          : []),
+        { href: "/veiculos", label: "Veículos e Bicicletas", icon: Car },
+        { href: "/pets", label: "Pets", icon: PawPrint },
+        ...(isManagement && hasPermission("documents.view")
+          ? [{ href: "/documentos", label: "Documentos", icon: Folder, permission: "documents.view" }]
+          : []),
         ...(canManageMatrix
           ? [{ href: "/matriz", label: "Unidades e Matriz", icon: Grid3x3 }]
           : []),
@@ -354,25 +569,27 @@ export function AppShell({
           ? [{ href: "/usuarios", label: "Pessoas e Perfis", icon: ShieldCheck }]
           : []),
       ],
-      subgroups: [
-        {
-          key: "mais_cadastros",
-          label: "Mais cadastros",
-          icon: FolderOpen,
-          items: [
-            { href: "/documentos", label: "Documentos", permission: "documents.view" },
-            ...(canManageMatrix ? [{ href: "/matriz", label: "Áreas comuns" }] : []),
-          ],
-        },
-      ],
+      subgroups: canManageMatrix
+        ? [
+            {
+              key: "mais_cadastros",
+              label: "Mais cadastros",
+              icon: FolderOpen,
+              items: [{ href: "/matriz", label: "Áreas comuns" }],
+            },
+          ]
+        : [],
     },
     {
       key: "convivencia",
       label: "Convivência",
       icon: Users,
       items: [
-        { href: "/comunicacao", label: "Comunicação", icon: Megaphone, permission: "announcements.view" },
+        { href: "/comunicacao", label: "Comunicados", icon: Megaphone, permission: "announcements.view" },
         { href: "/reservas", label: "Reservas", icon: CalendarDays, permission: "reservations.view" },
+        { href: "/ocorrencias", label: "Registro de ocorrência", icon: AlertTriangle },
+        { href: "/telefones-uteis", label: "Telefones úteis", icon: Phone },
+        { href: "/mudancas", label: "Solicitar mudança", icon: Truck },
       ],
     },
     {
@@ -388,7 +605,14 @@ export function AppShell({
       key: "sistema",
       label: "Sistema",
       icon: Settings,
-      items: [{ href: "/perfil", label: "Meu perfil", icon: User }],
+      items: [
+        { href: "/sistema/condominio", label: "Condomínio", icon: Building2 },
+        { href: "/sistema/convencao", label: "Convenção", icon: BookOpen },
+        { href: "/perfil", label: "Segurança", icon: Lock },
+        ...(isManagement
+          ? [{ href: "/sistema/auditoria", label: "Auditoria", icon: History }]
+          : []),
+      ],
     },
   ];
 
@@ -415,17 +639,29 @@ export function AppShell({
 
   const iconOnlyItems: Array<{ href: string; label: string; icon: LucideIcon }> = [
     { href: "/dashboard", label: "Painel", icon: LayoutGrid },
-    ...(hasPermission("announcements.view")
-      ? [{ href: "/comunicacao", label: "Comunicação", icon: Megaphone }]
+    ...(isManagement
+      ? [
+          { href: "/unidades", label: "Unidades", icon: Building2 },
+          { href: "/fornecedores", label: "Fornecedores", icon: Briefcase },
+          { href: "/funcionarios", label: "Funcionários", icon: BadgeCheck },
+        ]
       : []),
-    ...(hasPermission("tickets.view")
-      ? [{ href: "/chamados", label: "Chamados", icon: MessageSquareText }]
+    { href: "/veiculos", label: "Veículos e Bicicletas", icon: Car },
+    { href: "/pets", label: "Pets", icon: PawPrint },
+    ...(hasPermission("documents.view")
+      ? [{ href: "/documentos", label: "Documentos", icon: Folder }]
+      : []),
+    ...(hasPermission("announcements.view")
+      ? [{ href: "/comunicacao", label: "Comunicados", icon: Megaphone }]
       : []),
     ...(hasPermission("reservations.view")
       ? [{ href: "/reservas", label: "Reservas", icon: CalendarDays }]
       : []),
-    ...(hasPermission("documents.view")
-      ? [{ href: "/documentos", label: "Documentos", icon: Folder }]
+    { href: "/ocorrencias", label: "Registro de ocorrência", icon: AlertTriangle },
+    { href: "/telefones-uteis", label: "Telefones úteis", icon: Phone },
+    { href: "/mudancas", label: "Solicitar mudança", icon: Truck },
+    ...(hasPermission("tickets.view")
+      ? [{ href: "/chamados", label: "Chamados", icon: MessageSquareText }]
       : []),
     ...(hasPermission("maintenance.view")
       ? [{ href: "/manutencao", label: "Manutenção", icon: Wrench }]
@@ -436,7 +672,12 @@ export function AppShell({
     ...(isAdministrador
       ? [{ href: "/usuarios", label: "Usuários e Perfis", icon: ShieldCheck }]
       : []),
-    { href: "/perfil", label: "Meu perfil", icon: User },
+    { href: "/sistema/condominio", label: "Condomínio", icon: Building2 },
+    { href: "/sistema/convencao", label: "Convenção", icon: BookOpen },
+    { href: "/perfil", label: "Segurança", icon: Lock },
+    ...(isManagement
+      ? [{ href: "/sistema/auditoria", label: "Auditoria", icon: History }]
+      : []),
   ];
 
   const favoriteItems = favorites
@@ -445,6 +686,14 @@ export function AppShell({
       if (!meta) return false;
       if (meta.href === "/matriz") return canManageMatrix;
       if (meta.href === "/usuarios") return isAdministrador;
+      if (
+        meta.href === "/unidades" ||
+        meta.href === "/fornecedores" ||
+        meta.href === "/funcionarios" ||
+        meta.href === "/sistema/auditoria"
+      ) {
+        return isManagement;
+      }
       if (meta.href === "/comunicacao") return hasPermission("announcements.view");
       if (meta.href === "/chamados") return hasPermission("tickets.view");
       if (meta.href === "/reservas") return hasPermission("reservations.view");
@@ -1078,21 +1327,140 @@ export function AppShell({
               })()}
             </div>
 
-            <Link
-              href="/comunicacao"
-              aria-label="Ver avisos e comunicados"
-              title="Avisos e comunicados"
-              className="relative flex h-8 w-8 items-center justify-center rounded-lg text-[var(--ink2)] transition hover:bg-[var(--bg)] hover:text-[var(--accent)]"
-            >
-              <Bell className="h-4 w-4" aria-hidden="true" />
-              <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[var(--red)]" />
-            </Link>
+            {/* Notifications Bell + Popover */}
+            <div ref={notificationsMenuRef} className="relative">
+              <button
+                type="button"
+                onClick={handleOpenNotifications}
+                aria-haspopup="menu"
+                aria-expanded={notificationsOpen}
+                aria-label={
+                  unreadCount > 0
+                    ? `Notificações (${unreadCount} não lidas)`
+                    : "Notificações"
+                }
+                title="Notificações"
+                className={`relative flex h-8 w-8 items-center justify-center rounded-lg transition hover:bg-[var(--bg)] ${
+                  notificationsOpen
+                    ? "text-[var(--accent)]"
+                    : "text-[var(--ink2)] hover:text-[var(--accent)]"
+                }`}
+              >
+                <Bell className="h-4 w-4" aria-hidden="true" />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--red)] px-1 text-[10px] leading-none font-bold text-white shadow-xs">
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </span>
+                )}
+              </button>
+
+              {notificationsOpen && (
+                <div
+                  role="menu"
+                  aria-label="Central de notificações"
+                  className="absolute right-0 z-50 mt-2 w-[min(24rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--paper)] shadow-xl"
+                >
+                  <div className="flex items-center justify-between gap-2 border-b border-[var(--line)] px-4 py-3">
+                    <span className="text-sm font-bold text-[var(--ink)]">Notificações</span>
+                    <button
+                      type="button"
+                      disabled={unreadCount === 0 || isOffline}
+                      onClick={handleMarkAllRead}
+                      className="text-xs font-semibold text-[var(--accent)] transition hover:underline disabled:cursor-default disabled:opacity-40"
+                    >
+                      Marcar todas como lidas
+                    </button>
+                  </div>
+
+                  <div className="max-h-[400px] overflow-y-auto divide-y divide-[var(--line)]">
+                    {loadingNotifications && notifications.length === 0 ? (
+                      <p className="px-4 py-8 text-center text-xs text-[var(--muted)]">
+                        Carregando notificações...
+                      </p>
+                    ) : notifications.length === 0 ? (
+                      <div className="flex flex-col items-center justify-center px-4 py-9 text-center">
+                        <Bell className="h-6 w-6 text-[var(--muted)]/60" aria-hidden="true" />
+                        <p className="mt-2.5 text-xs font-semibold text-[var(--ink)]">
+                          Nenhuma notificação por enquanto
+                        </p>
+                        <p className="mt-1 text-[11px] text-[var(--muted)]">
+                          Comunicados, atualizações de chamados e reservas aparecerão aqui.
+                        </p>
+                      </div>
+                    ) : (
+                      notifications.map((item) => {
+                        const isUnread = !item.read_at;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => handleMarkNotificationRead(item)}
+                            className={`flex w-full items-start gap-3 px-4 py-3.5 text-left transition hover:bg-[var(--bg)] ${
+                              isUnread ? "bg-[var(--accent-soft)]/30" : ""
+                            }`}
+                          >
+                            <span className="mt-1.5 flex h-2 w-2 shrink-0 items-center justify-center">
+                              {isUnread && (
+                                <span className="h-2 w-2 rounded-full bg-[var(--accent)]" />
+                              )}
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-xs font-semibold text-[var(--ink)]">
+                                {item.title}
+                              </span>
+                              {item.body && (
+                                <span className="mt-0.5 block text-xs leading-relaxed text-[var(--ink2)]">
+                                  {item.body}
+                                </span>
+                              )}
+                              <span className="mt-1.5 block text-[11px] text-[var(--muted)]">
+                                {formatRelativeTime(item.created_at)}
+                              </span>
+                            </span>
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+
+                  {pushPermission !== "unsupported" && (
+                    <div className="flex items-center justify-between gap-2 border-t border-[var(--line)] bg-[var(--bg)]/60 px-4 py-2.5 text-[11px]">
+                      {pushPermission === "granted" ? (
+                        <span className="inline-flex items-center gap-1.5 font-medium text-[var(--accent)]">
+                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                          Push ativo neste navegador
+                        </span>
+                      ) : pushPermission === "denied" ? (
+                        <span className="text-[var(--muted)]">
+                          Push bloqueado nas permissões do navegador
+                        </span>
+                      ) : (
+                        <>
+                          <span className="text-[var(--muted)]">Receba alertas em tempo real</span>
+                          <button
+                            type="button"
+                            onClick={handleEnableBrowserPush}
+                            className="font-semibold text-[var(--accent)] hover:underline"
+                          >
+                            Ativar push
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
 
             {/* User Account Dropdown Trigger + Popover */}
             <div ref={userMenuRef} className="relative">
               <button
                 type="button"
-                onClick={() => setUserMenuOpen((prev) => !prev)}
+                onClick={() => {
+                  setShortcutsOpen(false);
+                  setNotificationsOpen(false);
+                  setUserMenuOpen((prev) => !prev);
+                }}
                 aria-haspopup="menu"
                 aria-expanded={userMenuOpen}
                 aria-label="Menu do usuário"

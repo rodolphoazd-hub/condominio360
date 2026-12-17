@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Announcement;
 use App\Models\User;
+use App\Notifications\CondoNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
 
 class AnnouncementController extends Controller
 {
@@ -81,6 +83,27 @@ class AnnouncementController extends Controller
         ]);
 
         $announcement->load(['condominium:id,name', 'author:id,name']);
+
+        $recipientsQuery = User::query()
+            ->where('id', '!=', $user->id)
+            ->where('condominium_id', $announcement->condominium_id);
+
+        if ($announcement->audience === 'management') {
+            $recipientsQuery->role(['administrador', 'administradora_condominio', 'sindico']);
+        }
+
+        $recipients = $recipientsQuery->get();
+        if ($recipients->isNotEmpty()) {
+            Notification::send(
+                $recipients,
+                new CondoNotification(
+                    title: 'Novo comunicado: '.$announcement->title,
+                    body: mb_strimwidth($announcement->body, 0, 180, '...'),
+                    category: 'comunicado',
+                    actionUrl: '/comunicacao',
+                ),
+            );
+        }
 
         return response()->json(['data' => $announcement], 201);
     }

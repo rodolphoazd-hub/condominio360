@@ -7,10 +7,13 @@ import { useAuth } from "@/lib/auth-context";
 import type { DashboardData, Ticket } from "@/lib/types";
 import {
   AlertCircle,
+  ArrowRight,
   CalendarDays,
+  LayoutGrid,
+  Megaphone,
   MessageSquareText,
   Plus,
-  SlidersHorizontal,
+  Sparkles,
   Wrench,
 } from "lucide-react";
 import Link from "next/link";
@@ -22,17 +25,6 @@ const statusLabels: Record<string, string> = {
   resolvido: "Resolvido",
   encerrado: "Encerrado",
 };
-
-function getGreeting(): string {
-  const hour = new Date().getHours();
-  if (hour < 12) return "Bom dia";
-  if (hour < 18) return "Boa tarde";
-  return "Boa noite";
-}
-
-function formatMonthYear(): string {
-  return new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" }).format(new Date());
-}
 
 const shortDateFormatter = new Intl.DateTimeFormat("pt-BR", {
   day: "2-digit",
@@ -51,7 +43,7 @@ export default function DashboardPage() {
     user,
     selectedCondominiumId,
     canSwitchCondominium,
-    canManageMatrix,
+    hasPermission,
     isOffline,
     notify,
   } = useAuth();
@@ -65,6 +57,7 @@ export default function DashboardPage() {
   const [description, setDescription] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  const canCreateTicket = hasPermission("tickets.create");
   const effectiveCondominiumId =
     condominiumId || selectedCondominiumId || user?.condominiums[0]?.id || 0;
 
@@ -106,10 +99,6 @@ export default function DashboardPage() {
   }
 
   const firstName = user?.name.split(" ")[0] ?? "Usuário";
-  const activeCondoName = canSwitchCondominium
-    ? (user?.condominiums.find((c) => c.id === selectedCondominiumId)?.name ??
-      "todos os condomínios")
-    : (user?.condominium?.name ?? "seu condomínio");
 
   const kpis = [
     {
@@ -117,7 +106,7 @@ export default function DashboardPage() {
       value: data?.kpis.open_tickets ?? 0,
       help: "Solicitações aguardando conclusão",
       icon: MessageSquareText,
-      badge: "bg-[var(--badge-teal-bg)] text-[var(--badge-teal-fg)]",
+      badge: "bg-[var(--badge-blue-bg)] text-[var(--badge-blue-fg)]",
     },
     {
       label: "Chamados prioritários",
@@ -131,7 +120,7 @@ export default function DashboardPage() {
       value: data?.kpis.upcoming_reservations ?? 0,
       help: "Reservas ativas nos próximos dias",
       icon: CalendarDays,
-      badge: "bg-[var(--badge-blue-bg)] text-[var(--badge-blue-fg)]",
+      badge: "bg-[var(--badge-teal-bg)] text-[var(--badge-teal-fg)]",
     },
     {
       label: "Manutenções pendentes",
@@ -150,43 +139,63 @@ export default function DashboardPage() {
       count: data?.ticket_distribution.em_atendimento ?? 0,
     },
     { key: "resolvido", label: "Resolvido", count: data?.ticket_distribution.resolvido ?? 0 },
-    { key: "encerrado", label: "Encerrado", count: data?.ticket_distribution.encerrado ?? 0 },
+    ...((data?.ticket_distribution.encerrado ?? 0) > 0
+      ? [{ key: "encerrado", label: "Encerrado", count: data?.ticket_distribution.encerrado ?? 0 }]
+      : []),
   ];
 
   const maxStatusCount = Math.max(1, ...panoramaRows.map((r) => r.count));
 
+  const quickLinks = [
+    {
+      href: "/comunicacao",
+      title: "Comunicados",
+      description: "Consulte as últimas atualizações",
+      icon: Megaphone,
+    },
+    {
+      href: "/chamados",
+      title: "Central de chamados",
+      description: "Acompanhe solicitações",
+      icon: MessageSquareText,
+    },
+    {
+      href: "/reservas",
+      title: "Reservas",
+      description: "Confira a agenda de espaços",
+      icon: CalendarDays,
+    },
+  ];
+
   return (
-    <AppShell title="Painel">
-      {/* Greeting Row */}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+    <AppShell title="Visão geral">
+      {/* Greeting Header */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-[var(--ink)] sm:text-2xl">
-            {getGreeting()}, {firstName}
-          </h1>
-          <p className="mt-0.5 text-xs text-[var(--muted)]">
-            Resumo de {formatMonthYear()} de{" "}
-            <strong className="font-semibold text-[var(--ink)]">{activeCondoName}</strong>
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
+              <LayoutGrid className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--ink)] sm:text-[28px]">
+              Olá, {firstName}!
+            </h1>
+          </div>
+          <p className="mt-1.5 text-sm text-[var(--ink2)]">
+            Confira os principais indicadores e as atualizações da sua operação.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Link
-            href="/chamados"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper)] px-3 py-1.5 text-xs font-medium text-[var(--ink2)] hover:border-[var(--accent)] hover:text-[var(--ink)]"
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5" />
-            Filtros
-          </Link>
+        {canCreateTicket && (
           <button
             type="button"
             disabled={isOffline}
             onClick={() => setTicketModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-fg)] transition hover:opacity-95 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] shadow-xs transition hover:opacity-95 disabled:opacity-50"
           >
-            <Plus className="h-3.5 w-3.5" />
+            <Plus className="h-4 w-4" aria-hidden="true" />
             Abrir chamado
           </button>
-        </div>
+        )}
       </div>
 
       {/* 4 KPI Cards */}
@@ -194,162 +203,172 @@ export default function DashboardPage() {
         {kpis.map(({ label, value, help, icon: Icon, badge }) => (
           <article
             key={label}
-            className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+            className="rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-5 shadow-xs"
           >
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-start justify-between gap-2">
               <p className="text-xs font-medium text-[var(--muted)]">{label}</p>
-              <span className={`flex h-7 w-7 items-center justify-center rounded-lg ${badge}`}>
-                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${badge}`}>
+                <Icon className="h-4 w-4" aria-hidden="true" />
               </span>
             </div>
-            <p className="mt-2.5 text-2xl font-bold tracking-tight text-[var(--ink)]">{value}</p>
-            <p className="mt-1 text-[11px] text-[var(--muted)]">{help}</p>
-            <div className="mt-3 h-px w-full bg-[var(--line)]" />
-            <p className="mt-2 text-[10px] text-[var(--muted)]">Dados em tempo real</p>
+            <p className="mt-3 text-3xl font-bold tracking-tight text-[var(--ink)]">{value}</p>
+            <p className="mt-1.5 text-xs text-[var(--muted)]">{help}</p>
           </article>
         ))}
       </section>
 
       {/* Middle 2-column Row */}
-      <div className="mt-4 grid gap-4 lg:grid-cols-12">
-        <section className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] lg:col-span-7">
-          <div className="flex items-start justify-between gap-2 border-b border-[var(--line)] pb-3">
+      <div className="mt-5 grid gap-5 lg:grid-cols-12">
+        {/* Recent Activity */}
+        <section className="rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-5 shadow-xs lg:col-span-7">
+          <div className="flex items-start justify-between gap-3 border-b border-[var(--line)] pb-4">
             <div>
-              <h2 className="text-sm font-semibold text-[var(--ink)]">Atividade recente</h2>
-              <p className="text-[11px] text-[var(--muted)]">
-                Comunicados e chamados mais recentes do condomínio
+              <h2 className="text-base font-semibold text-[var(--ink)]">Atividade recente</h2>
+              <p className="mt-0.5 text-xs text-[var(--muted)]">
+                Comunicados e solicitações do condomínio
               </p>
             </div>
-            <div className="flex items-center gap-3 text-xs font-medium text-[var(--accent)]">
-              <Link href="/comunicacao" className="hover:underline">
-                Comunicados
-              </Link>
-              <Link href="/chamados" className="hover:underline">
-                Chamados
-              </Link>
-            </div>
+            <Link
+              href="/comunicacao"
+              className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-[var(--ink)] transition hover:text-[var(--accent)]"
+            >
+              Ver avisos
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
           </div>
 
           {!data || data.recent_activities.length === 0 ? (
-            <div className="flex min-h-[160px] items-center justify-center text-xs text-[var(--muted)]">
+            <div className="flex min-h-[220px] items-center justify-center text-sm text-[var(--muted)]">
               O histórico começa assim que o primeiro comunicado ou chamado for registrado.
             </div>
           ) : (
-            <ul className="divide-y divide-[var(--line)] pt-2">
-              {data.recent_activities.map((item) => (
-                <li
-                  key={`${item.type}-${item.id}`}
-                  className="flex items-center justify-between gap-3 py-3"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-semibold text-[var(--ink)]">{item.title}</p>
-                    <p className="mt-0.5 truncate text-[11px] text-[var(--muted)]">
-                      {item.type === "chamado"
-                        ? `${item.protocol ?? `#${item.id}`} · ${statusLabels[item.status] ?? item.status}`
-                        : `${item.condominium} · Comunicado`}
-                    </p>
-                  </div>
-                  <span className="shrink-0 text-[11px] text-[var(--muted)]">
-                    {formatActivityDate(item.created_at)}
-                  </span>
-                </li>
-              ))}
+            <ul className="divide-y divide-[var(--line)]">
+              {data.recent_activities.map((item) => {
+                const isTicket = item.type === "chamado";
+                const ItemIcon = isTicket ? MessageSquareText : Megaphone;
+                return (
+                  <li key={`${item.type}-${item.id}`}>
+                    <Link
+                      href={isTicket ? "/chamados" : "/comunicacao"}
+                      className="flex items-center justify-between gap-3 py-4 transition hover:opacity-85"
+                    >
+                      <div className="flex min-w-0 items-center gap-3.5">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--track)] text-[var(--ink2)]">
+                          <ItemIcon className="h-4 w-4" aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-[var(--ink)]">
+                            {item.title}
+                          </p>
+                          <p className="mt-0.5 truncate text-xs text-[var(--muted)]">
+                            {isTicket
+                              ? `${item.protocol ?? `#${item.id}`} · ${statusLabels[item.status] ?? item.status}`
+                              : `${item.condominium} · Comunicado`}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="shrink-0 text-xs text-[var(--muted)]">
+                        {formatActivityDate(item.created_at)}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </section>
 
-        <section className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] lg:col-span-5">
-          <div className="flex items-start justify-between gap-2 border-b border-[var(--line)] pb-3">
-            <div>
-              <h2 className="text-sm font-semibold text-[var(--ink)]">Panorama dos chamados</h2>
-              <p className="text-[11px] text-[var(--muted)]">Distribuição atual por status</p>
-            </div>
-            <Link href="/chamados" className="text-xs font-medium text-[var(--accent)] hover:underline">
-              Ver central
-            </Link>
-          </div>
+        {/* Right Column: Ticket Panorama + Institutional CTA */}
+        <div className="flex flex-col gap-5 lg:col-span-5">
+          <section className="rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-5 shadow-xs">
+            <h2 className="text-base font-semibold text-[var(--ink)]">Panorama dos chamados</h2>
+            <p className="mt-0.5 text-xs text-[var(--muted)]">Distribuição por status</p>
 
-          <div className="mt-4 space-y-3">
-            {panoramaRows.map((row) => {
-              const pct = row.count > 0 ? Math.round((row.count / maxStatusCount) * 100) : 0;
-              return (
-                <div key={row.key} className="grid grid-cols-[105px_1fr_24px] items-center gap-3">
-                  <span className="text-xs text-[var(--ink2)]">{row.label}</span>
-                  <div className="h-2 overflow-hidden rounded-full bg-[var(--track)]">
-                    <div
-                      className="h-full rounded-full bg-[var(--accent)] transition-all"
-                      style={{ width: `${pct}%` }}
-                    />
+            <div className="mt-5 space-y-3.5">
+              {panoramaRows.map((row) => {
+                const pct = row.count > 0 ? Math.round((row.count / maxStatusCount) * 100) : 0;
+                return (
+                  <div key={row.key} className="grid grid-cols-[110px_1fr_24px] items-center gap-3">
+                    <span className="text-xs font-medium text-[var(--ink2)]">{row.label}</span>
+                    <div className="h-2 overflow-hidden rounded-full bg-[var(--track)]">
+                      <div
+                        className="h-full rounded-full bg-[var(--accent)] transition-all"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <span className="text-right text-xs font-semibold text-[var(--ink)]">
+                      {row.count}
+                    </span>
                   </div>
-                  <span className="text-right text-xs font-semibold text-[var(--ink)]">
-                    {row.count}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      </div>
+                );
+              })}
+            </div>
 
-      {/* Bottom 3-column Summary Cards */}
-      <div className="mt-4 grid gap-4 md:grid-cols-3">
-        <section className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-          <div className="flex items-center justify-between border-b border-[var(--line)] pb-2.5">
-            <h2 className="text-xs font-semibold text-[var(--ink)]">Reservas</h2>
-            <Link href="/reservas" className="text-xs font-medium text-[var(--accent)] hover:underline">
-              Agenda
-            </Link>
-          </div>
-          <p className="py-6 text-center text-xs text-[var(--muted)]">
-            {(data?.kpis.upcoming_reservations ?? 0) > 0
-              ? `${data?.kpis.upcoming_reservations} reserva(s) ativa(s) nos próximos dias.`
-              : "Nada agendado nos próximos dias."}
-          </p>
-        </section>
+            <p className="mt-4 text-[11px] text-[var(--muted)]">
+              Indicadores sincronizados em tempo real com a base do condomínio.
+            </p>
+          </section>
 
-        <section className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-          <div className="flex items-center justify-between border-b border-[var(--line)] pb-2.5">
-            <h2 className="text-xs font-semibold text-[var(--ink)]">Manutenção</h2>
-            <Link href="/manutencao" className="text-xs font-medium text-[var(--accent)] hover:underline">
-              Todas
-            </Link>
-          </div>
-          <p className="py-6 text-center text-xs text-[var(--muted)]">
-            {(data?.kpis.pending_maintenance ?? 0) > 0
-              ? `${data?.kpis.pending_maintenance} ordem(ns) planejada(s) ou em execução.`
-              : "Nenhuma ordem pendente."}
-          </p>
-        </section>
-
-        <section className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-          <div className="flex items-center justify-between border-b border-[var(--line)] pb-2.5">
-            <h2 className="text-xs font-semibold text-[var(--ink)]">Documentos e matriz</h2>
-            <Link
-              href={canManageMatrix ? "/matriz" : "/documentos"}
-              className="text-xs font-medium text-[var(--accent)] hover:underline"
-            >
-              {canManageMatrix ? "Matriz" : "Documentos"}
-            </Link>
-          </div>
-          <p className="py-6 text-center text-xs text-[var(--muted)]">
-            {canManageMatrix ? (
-              <>
-                Configure blocos, unidades e áreas comuns.{" "}
-                <Link href="/matriz" className="font-medium text-[var(--accent)] hover:underline">
-                  Começar
-                </Link>
-              </>
+          <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#102D45] via-[#103D52] to-[#0B5E66] p-6 text-white shadow-xs">
+            <div
+              className="pointer-events-none absolute -top-10 -right-10 h-36 w-36 rounded-full bg-white/10"
+              aria-hidden="true"
+            />
+            <Sparkles className="h-5 w-5 text-[#5CE1CC]" aria-hidden="true" />
+            <h2 className="mt-3 text-base font-bold tracking-tight">
+              Mais eficiência, menos retrabalho.
+            </h2>
+            <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-white/80">
+              Centralize solicitações e comunicações sem perder o histórico de cada interação.
+            </p>
+            {canCreateTicket ? (
+              <button
+                type="button"
+                disabled={isOffline}
+                onClick={() => setTicketModalOpen(true)}
+                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-xs font-semibold text-[#102D45] shadow-xs transition hover:bg-white/90 disabled:opacity-50"
+              >
+                Criar solicitação
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
             ) : (
-              <>
-                Consulte atas e regulamentos disponíveis.{" "}
-                <Link href="/documentos" className="font-medium text-[var(--accent)] hover:underline">
-                  Abrir
-                </Link>
-              </>
+              <Link
+                href="/chamados"
+                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-xs font-semibold text-[#102D45] shadow-xs transition hover:bg-white/90"
+              >
+                Ver chamados
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
             )}
-          </p>
-        </section>
+          </section>
+        </div>
       </div>
+
+      {/* Bottom Quick Access */}
+      <section className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-5 shadow-xs">
+        <h2 className="text-base font-semibold text-[var(--ink)]">Acesso rápido</h2>
+        <p className="mt-0.5 text-xs text-[var(--muted)]">Continue de onde precisa</p>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          {quickLinks.map(({ href, title: cardTitle, description: cardDesc, icon: Icon }) => (
+            <Link
+              key={href}
+              href={href}
+              className="group flex items-start justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--bg)]/50 p-4 transition hover:border-[var(--accent)] hover:bg-[var(--paper)]"
+            >
+              <div>
+                <Icon className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+                <p className="mt-2.5 text-sm font-semibold text-[var(--ink)]">{cardTitle}</p>
+                <p className="mt-0.5 text-xs text-[var(--muted)]">{cardDesc}</p>
+              </div>
+              <ArrowRight
+                className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)] transition group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
+            </Link>
+          ))}
+        </div>
+      </section>
 
       <Modal open={ticketModalOpen} title="Abrir chamado" onClose={() => setTicketModalOpen(false)}>
         <form onSubmit={handleQuickTicket} className="space-y-4">
@@ -359,7 +378,7 @@ export default function DashboardPage() {
               <select
                 value={effectiveCondominiumId}
                 onChange={(e) => setCondominiumId(Number(e.target.value))}
-                className="w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)]"
               >
                 {user?.condominiums.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -375,7 +394,7 @@ export default function DashboardPage() {
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)]"
             />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -384,7 +403,7 @@ export default function DashboardPage() {
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)]"
               >
                 <option value="Manutenção">Manutenção</option>
                 <option value="Elétrica">Elétrica</option>
@@ -398,7 +417,7 @@ export default function DashboardPage() {
               <select
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as Ticket["priority"])}
-                className="w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)]"
               >
                 <option value="baixa">Baixa</option>
                 <option value="media">Média</option>
@@ -413,7 +432,7 @@ export default function DashboardPage() {
               rows={4}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)]"
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">
@@ -427,7 +446,7 @@ export default function DashboardPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+              className="rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--accent-fg)] disabled:opacity-50"
             >
               {submitting ? "Salvando..." : "Salvar chamado"}
             </button>

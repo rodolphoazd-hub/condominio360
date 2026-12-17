@@ -21,7 +21,8 @@ function formatDate(iso: string): string {
 }
 
 export default function ComunicacaoPage() {
-  const { user, selectedCondominiumId, isManagement, isOffline, notify } = useAuth();
+  const { user, selectedCondominiumId, hasPermission, isOffline, notify } = useAuth();
+  const canManageAnnouncements = hasPermission("announcements.manage");
   const [items, setItems] = useState<Announcement[]>([]);
   const [query, setQuery] = useState("");
   const [filterMode, setFilterMode] = useState<"all" | "pinned">("all");
@@ -89,7 +90,7 @@ export default function ComunicacaoPage() {
   }
 
   return (
-    <AppShell title="Comunicação">
+    <AppShell title="Comunicados">
       {/* Page Header */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -98,7 +99,7 @@ export default function ComunicacaoPage() {
               <Megaphone className="h-5 w-5" aria-hidden="true" />
             </span>
             <h2 className="text-2xl font-bold tracking-tight text-[var(--ink)] sm:text-[28px]">
-              Comunicação
+              Comunicados
             </h2>
           </div>
           <p className="mt-1.5 text-sm text-[var(--ink2)]">
@@ -106,7 +107,7 @@ export default function ComunicacaoPage() {
           </p>
         </div>
 
-        {isManagement && (
+        {canManageAnnouncements && (
           <button
             type="button"
             disabled={isOffline}
@@ -187,7 +188,7 @@ export default function ComunicacaoPage() {
                   </div>
                 </div>
 
-                {isManagement && (
+                {canManageAnnouncements && (
                   <button
                     type="button"
                     disabled={isOffline}
