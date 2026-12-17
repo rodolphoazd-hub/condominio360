@@ -432,28 +432,33 @@ export function AppShell({
   function renderSidebar(isIconOnly: boolean, isMobileDrawer: boolean) {
     return (
       <div
-        className={`flex min-h-full flex-col justify-between bg-[var(--nav)] text-[var(--ink)] transition-all duration-200 ${
-          isIconOnly ? "px-2.5 py-3.5" : "px-3.5 py-3.5"
+        className={`flex min-h-full flex-col justify-between bg-[var(--nav)] text-[var(--nav-ink)] transition-all duration-200 ${
+          isIconOnly ? "px-2.5 py-4" : "px-3.5 py-4"
         }`}
       >
         <div>
           {/* Brand Row */}
           <div
-            className={`mb-3.5 flex items-center ${
+            className={`mb-4 flex items-center ${
               isIconOnly ? "justify-center" : "justify-between px-1"
             }`}
           >
             <Link
               href="/dashboard"
-              title={isIconOnly ? "Condo360" : undefined}
-              className="flex items-center gap-2.5"
+              title={isIconOnly ? "Condo360 — Gestão Inteligente" : undefined}
+              className="flex items-center gap-3"
             >
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--accent)] text-[#0B1110] dark:text-[#0B1110] [&>svg]:text-white dark:[&>svg]:text-[#0B1110]">
-                <Building2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#19445B] text-[var(--nav-active-accent)] ring-1 ring-white/10">
+                <Building2 className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
               </span>
               {!isIconOnly && (
-                <span className="text-[16px] font-bold tracking-tight text-[var(--ink)]">
-                  Condo360
+                <span className="min-w-0">
+                  <span className="block text-[18px] leading-tight font-bold tracking-tight text-white">
+                    Condo360
+                  </span>
+                  <span className="mt-0.5 block text-[9.5px] font-medium tracking-[0.12em] text-[var(--nav-muted)] uppercase">
+                    Gestão Inteligente
+                  </span>
                 </span>
               )}
             </Link>
@@ -463,7 +468,7 @@ export function AppShell({
                 type="button"
                 onClick={() => setDrawerOpen(false)}
                 aria-label="Fechar menu"
-                className="rounded-lg p-1.5 text-[var(--muted)] hover:bg-[var(--nav-hover)] hover:text-[var(--ink)] lg:hidden"
+                className="rounded-lg p-1.5 text-[var(--nav-muted)] hover:bg-[var(--nav-hover)] hover:text-white lg:hidden"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -474,7 +479,7 @@ export function AppShell({
                   onClick={toggleCollapsed}
                   aria-label="Recolher menu lateral"
                   title="Recolher menu"
-                  className="rounded-lg p-1.5 text-[var(--muted)] transition hover:bg-[var(--nav-hover)] hover:text-[var(--ink)]"
+                  className="rounded-lg p-1.5 text-[var(--nav-muted)] transition hover:bg-[var(--nav-hover)] hover:text-white"
                 >
                   <PanelLeftClose className="h-4 w-4" />
                 </button>
@@ -484,9 +489,9 @@ export function AppShell({
 
           {/* Search input */}
           {!isIconOnly && (
-            <div className="relative mb-3">
+            <div className="relative mb-3.5">
               <Search
-                className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]"
+                className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--nav-muted)]"
                 aria-hidden="true"
               />
               <input
@@ -495,9 +500,9 @@ export function AppShell({
                 value={menuSearch}
                 onChange={(e) => setMenuSearch(e.target.value)}
                 placeholder="Buscar no menu"
-                className="w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] py-1.5 pr-11 pl-8 text-xs text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none"
+                className="w-full rounded-lg border border-[var(--nav-border)] bg-[var(--nav-input-bg)] py-1.5 pr-11 pl-8 text-xs text-white placeholder:text-[var(--nav-muted)] focus:border-[var(--nav-active-accent)] focus:outline-none"
               />
-              <span className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded border border-[var(--line)] bg-[var(--bg)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--muted)]">
+              <span className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded border border-[var(--nav-border)] bg-[var(--nav)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--nav-muted)]">
                 Ctrl K
               </span>
             </div>
@@ -515,10 +520,10 @@ export function AppShell({
                       href={href}
                       title={label}
                       aria-label={label}
-                      className={`flex items-center justify-center rounded-lg p-2.5 transition ${
+                      className={`flex items-center justify-center rounded-xl p-2.5 transition ${
                         active
-                          ? "bg-[var(--accent-soft)] text-[var(--accent)]"
-                          : "text-[var(--ink2)] hover:bg-[var(--nav-hover)] hover:text-[var(--ink)]"
+                          ? "bg-[var(--nav-active-bg)] text-white shadow-[inset_3px_0_0_0_var(--nav-active-accent)]"
+                          : "text-[var(--nav-ink2)] hover:bg-[var(--nav-hover)] hover:text-white"
                       }`}
                     >
                       <Icon className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden="true" />
@@ -528,6 +533,10 @@ export function AppShell({
               </div>
             ) : (
               <>
+                <p className="px-2.5 pt-1 pb-1 text-[10px] font-semibold tracking-[0.14em] text-[var(--nav-muted)] uppercase">
+                  Painel de controle
+                </p>
+
                 {topItems.map(({ href, label, icon: Icon }) => {
                   const active = pathname === href;
                   return (
@@ -535,10 +544,10 @@ export function AppShell({
                       key={href}
                       href={href}
                       onClick={() => setDrawerOpen(false)}
-                      className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] transition ${
+                      className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] transition ${
                         active
-                          ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent)]"
-                          : "font-medium text-[var(--ink2)] hover:bg-[var(--nav-hover)] hover:text-[var(--ink)]"
+                          ? "bg-[var(--nav-active-bg)] font-semibold text-white shadow-[inset_3px_0_0_0_var(--nav-active-accent)]"
+                          : "font-medium text-[var(--nav-ink2)] hover:bg-[var(--nav-hover)] hover:text-white"
                       }`}
                     >
                       {Icon && <Icon className="h-4 w-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />}
@@ -547,7 +556,7 @@ export function AppShell({
                   );
                 })}
 
-                <div className="my-2.5 border-t border-[var(--line)]" />
+                <div className="my-2.5 border-t border-[var(--nav-border)]" />
 
                 <div className="space-y-1">
                   {visibleGroups.map((group) => {
@@ -560,21 +569,21 @@ export function AppShell({
                           type="button"
                           onClick={() => toggleGroup(group.key)}
                           aria-expanded={isOpen}
-                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-[var(--ink2)] transition hover:bg-[var(--nav-hover)] hover:text-[var(--ink)]"
+                          className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-[12.5px] font-medium text-[var(--nav-ink2)] transition hover:bg-[var(--nav-hover)] hover:text-white"
                         >
                           <span className="flex items-center gap-2.5">
-                            <GroupIcon className="h-4 w-4 text-[var(--muted)]" strokeWidth={1.7} />
+                            <GroupIcon className="h-4 w-4 text-[var(--nav-muted)]" strokeWidth={1.7} />
                             <span>{group.label}</span>
                           </span>
                           {isOpen ? (
-                            <ChevronDown className="h-3.5 w-3.5 text-[var(--muted)]" />
+                            <ChevronDown className="h-3.5 w-3.5 text-[var(--nav-muted)]" />
                           ) : (
-                            <ChevronRight className="h-3.5 w-3.5 text-[var(--muted)]" />
+                            <ChevronRight className="h-3.5 w-3.5 text-[var(--nav-muted)]" />
                           )}
                         </button>
 
                         {isOpen && (
-                          <div className="mt-0.5 ml-4 space-y-0.5 border-l border-[var(--line)] pl-2.5">
+                          <div className="mt-0.5 ml-4 space-y-0.5 border-l border-[var(--nav-border)] pl-2.5">
                             {group.items.map(({ href, label, icon: Icon }) => {
                               const active = pathname === href;
                               return (
@@ -582,10 +591,10 @@ export function AppShell({
                                   key={`${group.key}-${label}`}
                                   href={href}
                                   onClick={() => setDrawerOpen(false)}
-                                  className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-[12px] transition ${
+                                  className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12px] transition ${
                                     active
-                                      ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent)]"
-                                      : "font-medium text-[var(--ink2)] hover:bg-[var(--nav-hover)] hover:text-[var(--ink)]"
+                                      ? "bg-[var(--nav-active-bg)] font-semibold text-white shadow-[inset_3px_0_0_0_var(--nav-active-accent)]"
+                                      : "font-medium text-[var(--nav-ink2)] hover:bg-[var(--nav-hover)] hover:text-white"
                                   }`}
                                 >
                                   {Icon && (
@@ -605,21 +614,21 @@ export function AppShell({
                                     type="button"
                                     onClick={() => toggleSubgroup(sub.key)}
                                     aria-expanded={subOpen}
-                                    className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-[12px] font-medium text-[var(--ink2)] transition hover:bg-[var(--nav-hover)] hover:text-[var(--ink)]"
+                                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[12px] font-medium text-[var(--nav-ink2)] transition hover:bg-[var(--nav-hover)] hover:text-white"
                                   >
                                     <span className="flex items-center gap-2">
-                                      <SubIcon className="h-3.5 w-3.5 text-[var(--muted)]" strokeWidth={1.7} />
+                                      <SubIcon className="h-3.5 w-3.5 text-[var(--nav-muted)]" strokeWidth={1.7} />
                                       <span>{sub.label}</span>
                                     </span>
                                     {subOpen ? (
-                                      <ChevronDown className="h-3 w-3 text-[var(--muted)]" />
+                                      <ChevronDown className="h-3 w-3 text-[var(--nav-muted)]" />
                                     ) : (
-                                      <ChevronRight className="h-3 w-3 text-[var(--muted)]" />
+                                      <ChevronRight className="h-3 w-3 text-[var(--nav-muted)]" />
                                     )}
                                   </button>
 
                                   {subOpen && (
-                                    <div className="mt-0.5 ml-3 space-y-0.5 border-l border-[var(--line)] pl-2.5">
+                                    <div className="mt-0.5 ml-3 space-y-0.5 border-l border-[var(--nav-border)] pl-2.5">
                                       {sub.items.map(({ href, label }) => {
                                         const active = pathname === href;
                                         return (
@@ -627,10 +636,10 @@ export function AppShell({
                                             key={`${sub.key}-${label}`}
                                             href={href}
                                             onClick={() => setDrawerOpen(false)}
-                                            className={`block rounded-lg px-2 py-1 text-[11.5px] transition ${
+                                            className={`block rounded-lg px-2.5 py-1 text-[11.5px] transition ${
                                               active
-                                                ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent)]"
-                                                : "font-medium text-[var(--ink2)] hover:bg-[var(--nav-hover)] hover:text-[var(--ink)]"
+                                                ? "bg-[var(--nav-active-bg)] font-semibold text-white shadow-[inset_3px_0_0_0_var(--nav-active-accent)]"
+                                                : "font-medium text-[var(--nav-ink2)] hover:bg-[var(--nav-hover)] hover:text-white"
                                             }`}
                                           >
                                             {label}
@@ -654,23 +663,23 @@ export function AppShell({
         </div>
 
         {/* Bottom area */}
-        <div className="mt-4 border-t border-[var(--line)] pt-3">
+        <div className="mt-4 border-t border-[var(--nav-border)] pt-3">
           {!isMobileDrawer && isIconOnly ? (
             <button
               type="button"
               onClick={toggleCollapsed}
               aria-label="Expandir menu lateral"
               title="Expandir menu"
-              className="mx-auto flex w-full items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--paper)] p-2 text-[var(--accent)] transition hover:bg-[var(--accent-soft)]"
+              className="mx-auto flex w-full items-center justify-center rounded-xl border border-[var(--nav-border)] bg-[var(--nav-input-bg)] p-2 text-[var(--nav-active-accent)] transition hover:bg-[var(--nav-hover)]"
             >
               <PanelLeftOpen className="h-4 w-4" />
             </button>
           ) : (
             !isIconOnly && (
-              <div className="flex items-start gap-2 rounded-lg px-2 py-1 text-[11px] leading-snug text-[var(--muted)]">
-                <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
+              <div className="flex items-start gap-2 rounded-lg px-2 py-1 text-[11px] leading-snug text-[var(--nav-muted)]">
+                <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--nav-active-accent)]" />
                 <span>
-                  <strong className="font-semibold text-[var(--ink2)]">Condo360</strong> · Gestão
+                  <strong className="font-semibold text-white">Condo360</strong> · Gestão
                   condominial inteligente.
                 </span>
               </div>
@@ -686,8 +695,8 @@ export function AppShell({
       {/* Desktop Sidebar */}
       <aside
         data-collapsed={collapsed ? "true" : "false"}
-        className={`hidden shrink-0 border-r border-[var(--line)] bg-[var(--nav)] transition-[width] duration-200 lg:block ${
-          collapsed ? "w-[68px]" : "w-[236px]"
+        className={`hidden shrink-0 border-r border-[var(--nav-border)] bg-[var(--nav)] transition-[width] duration-200 lg:block ${
+          collapsed ? "w-[72px]" : "w-[248px]"
         }`}
       >
         <div className="sticky top-0 h-dvh overflow-y-auto bg-[var(--nav)]">
@@ -698,12 +707,12 @@ export function AppShell({
       {/* Mobile/Tablet Drawer */}
       {drawerOpen && (
         <div
-          className="fixed inset-0 z-40 flex bg-black/45 backdrop-blur-[1px] lg:hidden"
+          className="fixed inset-0 z-40 flex bg-black/50 backdrop-blur-[1px] lg:hidden"
           onClick={(e) => {
             if (e.target === e.currentTarget) setDrawerOpen(false);
           }}
         >
-          <aside className="h-dvh w-[250px] max-w-[85vw] overflow-y-auto border-r border-[var(--line)] bg-[var(--nav)]">
+          <aside className="h-dvh w-[256px] max-w-[85vw] overflow-y-auto border-r border-[var(--nav-border)] bg-[var(--nav)]">
             {renderSidebar(false, true)}
           </aside>
         </div>
@@ -712,8 +721,8 @@ export function AppShell({
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Topbar */}
-        <header className="sticky top-0 z-20 flex h-[56px] items-center justify-between gap-3 border-b border-[var(--line)] bg-[var(--paper)] px-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-2.5">
+        <header className="sticky top-0 z-20 flex h-[64px] items-center justify-between gap-3 border-b border-[var(--line)] bg-[var(--paper)] px-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
@@ -723,8 +732,17 @@ export function AppShell({
               <Menu className="h-4 w-4" />
             </button>
 
-            <Building2 className="hidden h-4 w-4 shrink-0 text-[var(--muted)] sm:block" />
+            <div className="min-w-0">
+              <p className="text-[10.5px] font-semibold tracking-[0.12em] text-[var(--muted)] uppercase">
+                Condo360 / Plataforma
+              </p>
+              <p className="truncate text-base font-bold tracking-tight text-[var(--ink)]">
+                {title}
+              </p>
+            </div>
+          </div>
 
+          <div className="flex items-center gap-2">
             {canSwitchCondominium ? (
               <select
                 aria-label="Selecionar condomínio"
@@ -732,7 +750,7 @@ export function AppShell({
                 onChange={(e) =>
                   setSelectedCondominiumId(e.target.value ? Number(e.target.value) : null)
                 }
-                className="max-w-[220px] truncate rounded-lg border border-transparent bg-transparent px-1.5 py-1 text-sm font-medium text-[var(--ink)] hover:border-[var(--line)] focus:border-[var(--accent)] focus:outline-none"
+                className="hidden max-w-[200px] truncate rounded-lg border border-[var(--line)] bg-[var(--accent-soft)] px-2.5 py-1.5 text-xs font-semibold text-[var(--accent)] focus:border-[var(--accent)] focus:outline-none sm:block"
               >
                 <option value="">Todos os condomínios</option>
                 {currentUser.condominiums.map((c) => (
@@ -742,13 +760,10 @@ export function AppShell({
                 ))}
               </select>
             ) : (
-              <span className="truncate text-sm font-medium text-[var(--ink)]">
+              <span className="hidden truncate rounded-lg bg-[var(--accent-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--accent)] sm:inline-block">
                 {activeCondoName}
               </span>
             )}
-          </div>
-
-          <div className="flex items-center gap-2">
             {/* Shortcuts / Bookmarks Popover */}
             <div ref={shortcutsMenuRef} className="relative">
               {(() => {
@@ -802,7 +817,7 @@ export function AppShell({
                             <button
                               type="button"
                               onClick={() => toggleShortcut(currentMeta.href)}
-                              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 font-medium text-[var(--ink2)] transition hover:bg-[var(--nav-hover)] hover:text-[var(--ink)]"
+                              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 font-medium text-[var(--ink2)] transition hover:bg-[var(--bg)] hover:text-[var(--ink)]"
                             >
                               {isCurrentPinned ? (
                                 <>
@@ -835,7 +850,7 @@ export function AppShell({
                                 return (
                                   <div
                                     key={item.href}
-                                    className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 transition hover:bg-[var(--nav-hover)]"
+                                    className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 transition hover:bg-[var(--bg)]"
                                   >
                                     <Link
                                       href={item.href}
@@ -885,14 +900,14 @@ export function AppShell({
                                 return (
                                   <div
                                     key={item.href}
-                                    className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 transition hover:bg-[var(--nav-hover)]"
+                                    className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 transition hover:bg-[var(--bg)]"
                                   >
                                     <Link
                                       href={item.href}
                                       onClick={() => setShortcutsOpen(false)}
                                       className="flex min-w-0 flex-1 items-center gap-3"
                                     >
-                                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--nav-hover)] text-[var(--ink2)]">
+                                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--bg)] text-[var(--ink2)]">
                                         <ItemIcon className="h-4 w-4" aria-hidden="true" />
                                       </span>
                                       <span className="min-w-0 leading-tight">
@@ -1004,7 +1019,7 @@ export function AppShell({
                       href="/perfil"
                       role="menuitem"
                       onClick={() => setUserMenuOpen(false)}
-                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[var(--ink2)] transition hover:bg-[var(--nav-hover)] hover:text-[var(--ink)]"
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[var(--ink2)] transition hover:bg-[var(--bg)] hover:text-[var(--ink)]"
                     >
                       <UserCog className="h-4 w-4 text-[var(--muted)]" aria-hidden="true" />
                       <span>Minha conta</span>
@@ -1017,7 +1032,7 @@ export function AppShell({
                         setUserMenuOpen(false);
                         notify("success", "Plano Condo360 ativo para sua organização.");
                       }}
-                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[var(--ink2)] transition hover:bg-[var(--nav-hover)] hover:text-[var(--ink)]"
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[var(--ink2)] transition hover:bg-[var(--bg)] hover:text-[var(--ink)]"
                     >
                       <Wallet className="h-4 w-4 text-[var(--muted)]" aria-hidden="true" />
                       <span>Meu plano</span>
@@ -1027,7 +1042,7 @@ export function AppShell({
                       href="/documentos"
                       role="menuitem"
                       onClick={() => setUserMenuOpen(false)}
-                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[var(--ink2)] transition hover:bg-[var(--nav-hover)] hover:text-[var(--ink)]"
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[var(--ink2)] transition hover:bg-[var(--bg)] hover:text-[var(--ink)]"
                     >
                       <BookOpen className="h-4 w-4 text-[var(--muted)]" aria-hidden="true" />
                       <span>Central de ajuda</span>
@@ -1054,7 +1069,7 @@ export function AppShell({
                           role="menuitemradio"
                           aria-checked={selected}
                           onClick={() => handleSelectTheme(mode)}
-                          className="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-xs font-medium text-[var(--ink2)] transition hover:bg-[var(--nav-hover)] hover:text-[var(--ink)]"
+                          className="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-xs font-medium text-[var(--ink2)] transition hover:bg-[var(--bg)] hover:text-[var(--ink)]"
                         >
                           <span className="flex items-center gap-2.5">
                             <Icon className="h-4 w-4 text-[var(--muted)]" aria-hidden="true" />
@@ -1074,7 +1089,7 @@ export function AppShell({
                       type="button"
                       role="menuitem"
                       onClick={handleLogout}
-                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[var(--ink2)] transition hover:bg-[var(--nav-hover)] hover:text-[var(--red)]"
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[var(--ink2)] transition hover:bg-[var(--bg)] hover:text-[var(--red)]"
                     >
                       <LogOut className="h-4 w-4 text-[var(--muted)]" aria-hidden="true" />
                       <span>Sair</span>
