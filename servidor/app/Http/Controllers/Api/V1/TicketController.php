@@ -14,6 +14,11 @@ class TicketController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
+
+        if (! $user->isAdministrador() && ! $user->can('tickets.view')) {
+            return response()->json(['message' => 'Sem permissão para visualizar chamados.'], 403);
+        }
+
         $condominiumId = $user->scopedCondominiumId($request->integer('condominium_id') ?: null);
 
         $query = Ticket::query()
@@ -24,7 +29,7 @@ class TicketController extends Controller
             $query->where('condominium_id', $condominiumId);
         }
 
-        if (! $user->isManagement()) {
+        if (! $user->isAdministrador() && ! $user->can('tickets.manage')) {
             $query->where('author_id', $user->id);
         }
 
@@ -49,6 +54,10 @@ class TicketController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
+
+        if (! $user->isAdministrador() && ! $user->can('tickets.create')) {
+            return response()->json(['message' => 'Sem permissão para abrir chamados.'], 403);
+        }
 
         $validated = $request->validate([
             'condominium_id' => ['sometimes', 'integer', 'exists:condominiums,id'],
@@ -92,8 +101,8 @@ class TicketController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        if (! $user->isManagement()) {
-            return response()->json(['message' => 'Apenas gestão pode atualizar chamados.'], 403);
+        if (! $user->isAdministrador() && ! $user->can('tickets.manage')) {
+            return response()->json(['message' => 'Sem permissão para atualizar chamados.'], 403);
         }
 
         if (! $user->canSwitchCondominium() && (int) $ticket->condominium_id !== (int) $user->condominium_id) {

@@ -26,6 +26,7 @@ vi.mock("@/lib/auth-context", () => ({
     canSwitchCondominium: true,
     canManageMatrix: true,
     isManagement: true,
+    hasPermission: () => true,
     selectedCondominiumId: null,
     setSelectedCondominiumId: vi.fn(),
     toast: null,

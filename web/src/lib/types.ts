@@ -27,6 +27,17 @@ export interface ManagedUser {
   created_at: string;
 }
 
+export interface AclCatalogGroup {
+  module: string;
+  permissions: Array<{ name: string; label: string }>;
+}
+
+export interface AclRolePermissions {
+  name: Exclude<RoleName, "administrador">;
+  label: string;
+  permissions: string[];
+}
+
 export interface Condominium {
   id: number;
   name: string;

@@ -28,6 +28,7 @@ interface AuthContextValue {
   canSwitchCondominium: boolean;
   canManageMatrix: boolean;
   isManagement: boolean;
+  hasPermission: (permission: string) => boolean;
   toast: ToastMessage | null;
   notify: (kind: "success" | "error", text: string) => void;
   login: (email: string, password: string) => Promise<void>;
@@ -127,12 +128,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AuthContextValue>(() => {
     const roles = user?.roles ?? [];
+    const permissions = user?.permissions ?? [];
     const isAdministrador = roles.includes("administrador");
     const isAdministradoraCondominio = roles.includes("administradora_condominio");
+    const hasPermission = (permission: string) =>
+      isAdministrador || permissions.includes(permission);
     const canSwitchCondominium =
-      isAdministrador || (isAdministradoraCondominio && !user?.condominium);
-    const canManageMatrix = isAdministrador || isAdministradoraCondominio;
-    const isManagement = canManageMatrix || roles.includes("sindico");
+      isAdministrador ||
+      (hasPermission("condominiums.switch") && !user?.condominium);
+    const canManageMatrix = hasPermission("matrix.manage");
+    const isManagement =
+      isAdministrador ||
+      isAdministradoraCondominio ||
+      roles.includes("sindico");
 
     return {
       user,
@@ -144,6 +152,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       canSwitchCondominium,
       canManageMatrix,
       isManagement,
+      hasPermission,
       toast,
       notify,
       login,

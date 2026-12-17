@@ -14,6 +14,11 @@ class AnnouncementController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
+
+        if (! $user->isAdministrador() && ! $user->can('announcements.view')) {
+            return response()->json(['message' => 'Sem permissão para visualizar comunicados.'], 403);
+        }
+
         $condominiumId = $user->scopedCondominiumId($request->integer('condominium_id') ?: null);
 
         $query = Announcement::query()
@@ -25,7 +30,7 @@ class AnnouncementController extends Controller
             $query->where('condominium_id', $condominiumId);
         }
 
-        if (! $user->isManagement()) {
+        if (! $user->isAdministrador() && ! $user->can('announcements.manage')) {
             $query->where('audience', 'all');
         }
 
@@ -50,8 +55,8 @@ class AnnouncementController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        if (! $user->isManagement()) {
-            return response()->json(['message' => 'Apenas gestão pode publicar comunicados.'], 403);
+        if (! $user->isAdministrador() && ! $user->can('announcements.manage')) {
+            return response()->json(['message' => 'Sem permissão para publicar comunicados.'], 403);
         }
 
         $validated = $request->validate([
@@ -85,8 +90,8 @@ class AnnouncementController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        if (! $user->isManagement()) {
-            return response()->json(['message' => 'Apenas gestão pode fixar ou desafixar comunicados.'], 403);
+        if (! $user->isAdministrador() && ! $user->can('announcements.manage')) {
+            return response()->json(['message' => 'Sem permissão para fixar ou desafixar comunicados.'], 403);
         }
 
         if (! $user->canSwitchCondominium() && (int) $announcement->condominium_id !== (int) $user->condominium_id) {

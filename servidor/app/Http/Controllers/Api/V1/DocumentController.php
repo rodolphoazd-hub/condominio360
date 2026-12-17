@@ -16,6 +16,11 @@ class DocumentController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
+
+        if (! $user->isAdministrador() && ! $user->can('documents.view')) {
+            return response()->json(['message' => 'Sem permissão para visualizar documentos.'], 403);
+        }
+
         $condominiumId = $user->scopedCondominiumId($request->integer('condominium_id') ?: null);
 
         $query = Document::query()
@@ -27,7 +32,7 @@ class DocumentController extends Controller
             $query->where('condominium_id', $condominiumId);
         }
 
-        if (! $user->isManagement()) {
+        if (! $user->isAdministrador() && ! $user->can('documents.manage')) {
             $query->where('visibility', 'public');
         }
 
@@ -52,8 +57,8 @@ class DocumentController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        if (! $user->isManagement()) {
-            return response()->json(['message' => 'Apenas gestão pode cadastrar documentos.'], 403);
+        if (! $user->isAdministrador() && ! $user->can('documents.manage')) {
+            return response()->json(['message' => 'Sem permissão para cadastrar documentos.'], 403);
         }
 
         $validated = $request->validate([
@@ -91,7 +96,11 @@ class DocumentController extends Controller
             return response()->json(['message' => 'Acesso negado ao documento de outro condomínio.'], 403);
         }
 
-        if (! $user->isManagement() && $document->visibility !== 'public') {
+        if (! $user->isAdministrador() && ! $user->can('documents.view')) {
+            return response()->json(['message' => 'Sem permissão para baixar documentos.'], 403);
+        }
+
+        if (! $user->isAdministrador() && ! $user->can('documents.manage') && $document->visibility !== 'public') {
             return response()->json(['message' => 'Documento restrito à gestão.'], 403);
         }
 

@@ -29,15 +29,16 @@ interface NavItem {
   href: string;
   label: string;
   icon: LucideIcon;
+  permission?: string;
 }
 
 const mainNavItems: NavItem[] = [
   { href: "/dashboard", label: "Visão geral", icon: LayoutGrid },
-  { href: "/comunicacao", label: "Comunicação", icon: Megaphone },
-  { href: "/chamados", label: "Chamados", icon: MessageSquareText },
-  { href: "/reservas", label: "Reservas", icon: CalendarDays },
-  { href: "/documentos", label: "Documentos", icon: Folder },
-  { href: "/manutencao", label: "Manutenção", icon: Wrench },
+  { href: "/comunicacao", label: "Comunicação", icon: Megaphone, permission: "announcements.view" },
+  { href: "/chamados", label: "Chamados", icon: MessageSquareText, permission: "tickets.view" },
+  { href: "/reservas", label: "Reservas", icon: CalendarDays, permission: "reservations.view" },
+  { href: "/documentos", label: "Documentos", icon: Folder, permission: "documents.view" },
+  { href: "/manutencao", label: "Manutenção", icon: Wrench, permission: "maintenance.view" },
 ];
 
 const SIDEBAR_STORAGE_KEY = "condo360_sidebar_collapsed";
@@ -62,6 +63,7 @@ export function AppShell({
     isAdministrador,
     canSwitchCondominium,
     canManageMatrix,
+    hasPermission,
     selectedCondominiumId,
     setSelectedCondominiumId,
     toast,
@@ -100,6 +102,10 @@ export function AppShell({
 
   const primaryRole =
     ROLE_LABELS[(currentUser.roles[0] as RoleName) ?? "morador"] ?? "Usuário";
+
+  const visibleMainNavItems = mainNavItems.filter(
+    (item) => !item.permission || hasPermission(item.permission),
+  );
 
   const adminNavItems: NavItem[] = [
     ...(canManageMatrix
@@ -224,7 +230,7 @@ export function AppShell({
 
           {/* Navigation Sections */}
           <nav aria-label="Navegação principal" className="mt-2">
-            {renderNavGroup("Painel de controle", mainNavItems, isIconOnly)}
+            {renderNavGroup("Painel de controle", visibleMainNavItems, isIconOnly)}
             {renderNavGroup("Administração", adminNavItems, isIconOnly)}
             {renderNavGroup("Conta", accountNavItems, isIconOnly)}
           </nav>

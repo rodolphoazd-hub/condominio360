@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AclController;
 use App\Http\Controllers\Api\V1\AnnouncementController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CondominiumController;
@@ -33,6 +34,9 @@ Route::prefix('v1')->group(function (): void {
             Route::post('/users', [UserController::class, 'store'])->name('api.v1.users.store');
             Route::patch('/users/{user}', [UserController::class, 'update'])->name('api.v1.users.update');
             Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('api.v1.users.destroy');
+
+            Route::get('/acl', [AclController::class, 'index'])->name('api.v1.acl.index');
+            Route::put('/acl/roles/{roleName}', [AclController::class, 'updateRole'])->name('api.v1.acl.roles.update');
         });
         Route::get('/auth/me', [AuthController::class, 'me'])->name('api.v1.auth.me');
         Route::post('/auth/logout', [AuthController::class, 'logout'])->name('api.v1.auth.logout');
