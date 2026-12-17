@@ -131,14 +131,14 @@ export function AppShell({
     return (
       <div className="space-y-1.5">
         {isIconOnly ? (
-          <div className="mx-2 my-3 border-t border-white/10" aria-hidden="true" />
+          <div className="mx-2 my-2.5 border-t border-white/10" aria-hidden="true" />
         ) : (
-          <p className="px-3 pt-4 pb-1.5 text-[11px] font-semibold tracking-[0.14em] text-[#7FA0B8] uppercase">
+          <p className="px-3 pt-3 pb-1 text-[10px] font-semibold tracking-[0.14em] text-[#7FA0B8] uppercase">
             {sectionLabel}
           </p>
         )}
 
-        <div className="space-y-1">
+        <div className="space-y-0.5">
           {items.map(({ href, label, icon: Icon }) => {
             const active = pathname === href;
             return (
@@ -148,10 +148,10 @@ export function AppShell({
                 title={isIconOnly ? label : undefined}
                 aria-label={label}
                 onClick={() => setDrawerOpen(false)}
-                className={`group relative flex items-center rounded-2xl transition-all duration-150 ${
+                className={`group relative flex items-center rounded-xl transition-all duration-150 ${
                   isIconOnly
-                    ? "justify-center px-0 py-3"
-                    : "gap-3.5 px-4 py-3 text-[15px]"
+                    ? "justify-center px-0 py-2"
+                    : "gap-3 px-3.5 py-2 text-[13px]"
                 } ${
                   active
                     ? "bg-[#1C4D61] font-semibold text-white shadow-[inset_3.5px_0_0_0_#5CE1CC]"
@@ -159,7 +159,7 @@ export function AppShell({
                 }`}
               >
                 <Icon
-                  className={`h-5 w-5 shrink-0 transition-colors ${
+                  className={`h-[18px] w-[18px] shrink-0 transition-colors ${
                     active
                       ? "text-white"
                       : "text-[#9AB6CC] group-hover:text-white"
@@ -179,8 +179,8 @@ export function AppShell({
   function renderSidebar(isIconOnly: boolean, isMobileDrawer: boolean) {
     return (
       <div
-        className={`flex h-full flex-col justify-between bg-[#0F2940] text-white transition-all duration-200 ${
-          isIconOnly ? "px-3 py-5" : "px-4 py-6"
+        className={`flex min-h-full flex-col justify-between bg-[#0F2940] text-white transition-all duration-200 ${
+          isIconOnly ? "px-3 py-4" : "px-4 py-5"
         }`}
       >
         <div>
@@ -195,15 +195,15 @@ export function AppShell({
               title={isIconOnly ? "Condo360 — Gestão Inteligente" : undefined}
               className="flex items-center gap-3.5"
             >
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#19445B] text-[#5CE1CC] ring-1 ring-white/5">
-                <Building2 className="h-6 w-6" strokeWidth={1.8} aria-hidden="true" />
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#19445B] text-[#5CE1CC] ring-1 ring-white/5">
+                <Building2 className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
               </span>
               {!isIconOnly && (
                 <span className="min-w-0">
-                  <span className="block text-[20px] leading-tight font-bold tracking-tight text-white">
+                  <span className="block text-[18px] leading-tight font-bold tracking-tight text-white">
                     Condo360
                   </span>
-                  <span className="mt-0.5 block text-[10px] font-medium tracking-[0.12em] text-[#9BB4C8] uppercase">
+                  <span className="mt-0.5 block text-[9px] font-medium tracking-[0.12em] text-[#9BB4C8] uppercase">
                     Gestão Inteligente
                   </span>
                 </span>
@@ -281,11 +281,11 @@ export function AppShell({
       {/* Desktop Sidebar */}
       <aside
         data-collapsed={collapsed ? "true" : "false"}
-        className={`hidden shrink-0 transition-[width] duration-200 lg:block ${
+        className={`hidden shrink-0 bg-[#0F2940] transition-[width] duration-200 lg:block ${
           collapsed ? "w-[80px]" : "w-[264px]"
         }`}
       >
-        <div className="sticky top-0 h-screen overflow-y-auto">
+        <div className="sticky top-0 h-dvh overflow-y-auto bg-[#0F2940]">
           {renderSidebar(collapsed, false)}
         </div>
       </aside>
@@ -298,7 +298,7 @@ export function AppShell({
             if (e.target === e.currentTarget) setDrawerOpen(false);
           }}
         >
-          <aside className="w-[264px] max-w-[85vw]">
+          <aside className="h-dvh w-[264px] max-w-[85vw] overflow-y-auto bg-[#0F2940]">
             {renderSidebar(false, true)}
           </aside>
         </div>
