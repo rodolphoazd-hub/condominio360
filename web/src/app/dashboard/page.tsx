@@ -7,12 +7,9 @@ import { useAuth } from "@/lib/auth-context";
 import type { DashboardData, Ticket } from "@/lib/types";
 import {
   AlertCircle,
-  AlertTriangle,
-  ArrowRight,
   CalendarDays,
   MessageSquareText,
   Plus,
-  Rocket,
   SlidersHorizontal,
   Wrench,
 } from "lucide-react";
@@ -114,15 +111,6 @@ export default function DashboardPage() {
       "todos os condomínios")
     : (user?.condominium?.name ?? "seu condomínio");
 
-  const hasActivities = (data?.recent_activities.length ?? 0) > 0;
-  const hasCondo = Boolean(user?.condominium || (user?.condominiums.length ?? 0) > 0);
-  const completedSteps =
-    (hasCondo ? 1 : 0) +
-    (hasActivities ? 1 : 0) +
-    ((data?.kpis.upcoming_reservations ?? 0) > 0 ? 1 : 0) +
-    ((data?.kpis.pending_maintenance ?? 0) > 0 ? 1 : 0);
-  const setupPct = Math.round((completedSteps / 4) * 100);
-
   const kpis = [
     {
       label: "Chamados em aberto",
@@ -200,49 +188,6 @@ export default function DashboardPage() {
           </button>
         </div>
       </div>
-
-      {/* Onboarding / Implementation Banners */}
-      {canManageMatrix && setupPct < 100 && (
-        <div className="mb-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--banner-border)] bg-[var(--banner-bg)] px-4 py-3">
-            <div className="flex items-center gap-3">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--paper)] text-[var(--accent)] ring-1 ring-[var(--line)]">
-                <Rocket className="h-4 w-4" />
-              </span>
-              <div>
-                <p className="text-xs font-semibold text-[var(--ink)]">
-                  Implantação em andamento: {setupPct}%
-                </p>
-                <p className="text-[11px] text-[var(--ink2)]">
-                  {completedSteps} de 4 etapas operacionais ativas. Próxima: Matriz e módulos do condomínio.
-                </p>
-              </div>
-            </div>
-            <Link
-              href="/matriz"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-fg)] hover:opacity-95"
-            >
-              Continuar a implantação
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-
-          {!hasCondo && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--warn-border)] bg-[var(--warn-bg)] px-4 py-2.5">
-              <div className="flex items-center gap-2.5 text-xs font-medium text-[var(--warn-fg)]">
-                <AlertTriangle className="h-4 w-4 shrink-0" />
-                <span>Implantação incompleta — cadastre o condomínio e gere a matriz de unidades.</span>
-              </div>
-              <Link
-                href="/matriz"
-                className="rounded-lg border border-[var(--line)] bg-[var(--paper)] px-3 py-1 text-xs font-medium text-[var(--ink)] hover:border-[var(--accent)]"
-              >
-                Resolver
-              </Link>
-            </div>
-          )}
-        </div>
-      )}
 
       {/* 4 KPI Cards */}
       <section aria-label="Indicadores principais" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
