@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Condominium;
 use App\Models\User;
+use App\Support\AuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -48,6 +49,17 @@ class CondominiumController extends Controller
             'city' => $validated['city'],
             'units_count' => $validated['units_count'] ?? 0,
         ]);
+
+        AuditLogger::record(
+            user: $user,
+            module: 'Condomínio',
+            action: 'condominium.created',
+            description: "Condomínio {$condo->name} criado.",
+            condominiumId: $condo->id,
+            request: $request,
+            targetType: Condominium::class,
+            targetId: $condo->id,
+        );
 
         return response()->json(['data' => $condo], 201);
     }

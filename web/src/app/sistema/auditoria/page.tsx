@@ -24,20 +24,24 @@ function formatDateTime(iso: string): string {
 export default function SistemaAuditoriaPage() {
   const { user, selectedCondominiumId, isManagement } = useAuth();
   const [logs, setLogs] = useState<AuditLogItem[]>([]);
+  const [modules, setModules] = useState<string[]>([]);
   const [query, setQuery] = useState("");
   const [moduleFilter, setModuleFilter] = useState("");
 
   const load = useCallback(() => {
     if (!user || !isManagement) return;
     api
-      .get<{ data: AuditLogItem[] }>("/system/audit-logs", {
+      .get<{ data: AuditLogItem[]; modules?: string[] }>("/system/audit-logs", {
         params: {
           condominium_id: selectedCondominiumId ?? undefined,
           module: moduleFilter || undefined,
           q: query || undefined,
         },
       })
-      .then((res) => setLogs(res.data.data))
+      .then((res) => {
+        setLogs(res.data.data);
+        setModules(res.data.modules ?? []);
+      })
       .catch(() => setLogs([]));
   }, [user, isManagement, selectedCondominiumId, moduleFilter, query]);
 
@@ -89,10 +93,11 @@ export default function SistemaAuditoriaPage() {
               className="rounded-xl border border-[var(--line)] bg-[var(--paper)] px-3.5 py-2 text-sm text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
             >
               <option value="">Todos os módulos</option>
-              <option value="Condomínio">Condomínio</option>
-              <option value="Convenção">Convenção</option>
-              <option value="Segurança">Segurança</option>
-              <option value="ACL">ACL</option>
+              {modules.map((module) => (
+                <option key={module} value={module}>
+                  {module}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -123,6 +128,11 @@ export default function SistemaAuditoriaPage() {
                       <p className="mt-1 text-sm font-medium text-[var(--ink)]">
                         {log.description}
                       </p>
+                      {log.metadata?.changed_labels && log.metadata.changed_labels.length > 0 && (
+                        <p className="mt-1 text-[11px] text-[var(--muted)]">
+                          Campos alterados: {log.metadata.changed_labels.join(", ")}
+                        </p>
+                      )}
                       <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--muted)]">
                         <span>Por {log.user_name}</span>
                         {log.condominium && <span>{log.condominium.name}</span>}

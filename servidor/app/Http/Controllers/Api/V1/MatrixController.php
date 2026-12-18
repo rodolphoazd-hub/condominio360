@@ -7,6 +7,7 @@ use App\Models\CommonArea;
 use App\Models\Condominium;
 use App\Models\Unit;
 use App\Models\User;
+use App\Support\AuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -115,6 +116,28 @@ class MatrixController extends Controller
         });
 
         $condominium->refresh();
+        $blocks = array_values(array_unique(array_filter(array_map('trim', $validated['blocks']))));
+        $floorsPerBlock = (int) $validated['floors_per_block'];
+        $unitsPerFloor = (int) $validated['units_per_floor'];
+        $generatedUnits = count($blocks) * $floorsPerBlock * $unitsPerFloor;
+
+        AuditLogger::record(
+            user: $user,
+            module: 'Matriz',
+            action: 'matrix.generated',
+            description: "Matriz do condomínio {$condominium->name} gerada: ".count($blocks)." bloco(s), {$floorsPerBlock} andar(es), {$unitsPerFloor} unidade(s) por andar e {$generatedUnits} unidade(s) no total.",
+            condominiumId: $condominium->id,
+            request: $request,
+            targetType: Condominium::class,
+            targetId: $condominium->id,
+            metadata: [
+                'blocks' => $blocks,
+                'floors_per_block' => $floorsPerBlock,
+                'units_per_floor' => $unitsPerFloor,
+                'generated_units' => $generatedUnits,
+            ],
+        );
+
         $units = Unit::query()
             ->where('condominium_id', $condominium->id)
             ->orderBy('block')

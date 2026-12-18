@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Support\AuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Spatie\Permission\Models\Permission;
@@ -123,10 +125,26 @@ class AclController extends Controller
         $role->syncPermissions($validated['permissions']);
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
+        $actor = $request->user();
+        $actor = $actor instanceof User ? $actor : null;
+        $permissions = $role->permissions()->pluck('name')->values()->all();
+
+        AuditLogger::record(
+            user: $actor,
+            module: 'ACL',
+            action: 'acl.role_updated',
+            description: "Permissões do perfil {$role->name} atualizadas.",
+            condominiumId: $actor?->condominium_id,
+            request: $request,
+            targetType: Role::class,
+            targetId: $role->id,
+            metadata: ['permissions' => $permissions],
+        );
+
         return response()->json([
             'data' => [
                 'name' => $role->name,
-                'permissions' => $role->permissions()->pluck('name')->values()->all(),
+                'permissions' => $permissions,
             ],
             'message' => 'Permissões do perfil atualizadas com sucesso.',
         ]);

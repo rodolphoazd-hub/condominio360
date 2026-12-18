@@ -351,6 +351,15 @@ export interface AuditLogItem {
   action: string;
   description: string;
   ip_address: string | null;
+  target_type: string | null;
+  target_id: number | null;
+  metadata: {
+    changed_fields?: string[];
+    changed_labels?: string[];
+    roles_before?: string[];
+    roles_after?: string[];
+    [key: string]: unknown;
+  } | null;
   created_at: string;
   condominium: { id: number; name: string } | null;
 }

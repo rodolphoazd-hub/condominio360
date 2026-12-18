@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Condominium;
 use App\Models\User;
+use App\Support\AuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -38,6 +39,17 @@ class AuthController extends Controller
         $accessToken = $user->createToken($device, ['*'])->plainTextToken;
         $notificationsToken = $user->createToken($device.':notifications', ['notifications:read'])->plainTextToken;
 
+        AuditLogger::record(
+            user: $user,
+            module: 'Segurança',
+            action: 'auth.login',
+            description: "Login realizado por {$user->name}.",
+            condominiumId: $user->condominium_id,
+            request: $request,
+            targetType: User::class,
+            targetId: $user->id,
+        );
+
         return response()->json([
             'token_type' => 'Bearer',
             'access_token' => $accessToken,
@@ -67,6 +79,17 @@ class AuthController extends Controller
                 function ($message) use ($user): void {
                     $message->to($user->email)->subject('Condo360 — Código de acesso');
                 },
+            );
+
+            AuditLogger::record(
+                user: $user,
+                module: 'Segurança',
+                action: 'auth.resident_code_requested',
+                description: 'Código de acesso temporário solicitado.',
+                condominiumId: $user->condominium_id,
+                request: $request,
+                targetType: User::class,
+                targetId: $user->id,
             );
         }
 
@@ -110,6 +133,17 @@ class AuthController extends Controller
         $accessToken = $user->createToken($device, ['*'])->plainTextToken;
         $notificationsToken = $user->createToken($device.':notifications', ['notifications:read'])->plainTextToken;
 
+        AuditLogger::record(
+            user: $user,
+            module: 'Segurança',
+            action: 'auth.resident_code_login',
+            description: "Login por código temporário realizado por {$user->name}.",
+            condominiumId: $user->condominium_id,
+            request: $request,
+            targetType: User::class,
+            targetId: $user->id,
+        );
+
         return response()->json([
             'token_type' => 'Bearer',
             'access_token' => $accessToken,
@@ -129,7 +163,21 @@ class AuthController extends Controller
 
     public function logout(Request $request): JsonResponse
     {
-        $request->user()?->currentAccessToken()?->delete();
+        $user = $request->user();
+        $user?->currentAccessToken()?->delete();
+
+        if ($user instanceof User) {
+            AuditLogger::record(
+                user: $user,
+                module: 'Segurança',
+                action: 'auth.logout',
+                description: "Logout realizado por {$user->name}.",
+                condominiumId: $user->condominium_id,
+                request: $request,
+                targetType: User::class,
+                targetId: $user->id,
+            );
+        }
 
         return response()->json(['message' => 'Sessão encerrada com sucesso.']);
     }

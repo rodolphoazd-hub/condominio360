@@ -86,6 +86,8 @@ class SystemSettingsController extends Controller
             'individual_utilities' => array_values(array_unique($validated['individual_utilities'] ?? [])),
         ])->save();
 
+        $changedFields = array_values(array_diff(array_keys($condo->getChanges()), ['updated_at']));
+
         AuditLogger::record(
             user: $user,
             module: 'Condomínio',
@@ -93,6 +95,9 @@ class SystemSettingsController extends Controller
             description: "Dados cadastrais de {$condo->name} atualizados.",
             condominiumId: $condo->id,
             request: $request,
+            targetType: Condominium::class,
+            targetId: $condo->id,
+            metadata: $changedFields !== [] ? ['changed_fields' => $changedFields] : null,
         );
 
         /** @var Condominium $fresh */
@@ -129,6 +134,8 @@ class SystemSettingsController extends Controller
             'convention_updated_at' => now(),
         ])->save();
 
+        $changedFields = array_values(array_diff(array_keys($condo->getChanges()), ['updated_at', 'convention_updated_at']));
+
         AuditLogger::record(
             user: $user,
             module: 'Convenção',
@@ -136,6 +143,9 @@ class SystemSettingsController extends Controller
             description: "Convenção e regimento interno de {$condo->name} atualizados.",
             condominiumId: $condo->id,
             request: $request,
+            targetType: Condominium::class,
+            targetId: $condo->id,
+            metadata: $changedFields !== [] ? ['changed_fields' => $changedFields] : null,
         );
 
         return response()->json([
@@ -159,14 +169,24 @@ class SystemSettingsController extends Controller
 
         $condominiumId = $user->scopedCondominiumId($request->integer('condominium_id') ?: null);
 
-        $query = AuditLog::query()
+        $baseQuery = AuditLog::query();
+
+        if ($condominiumId !== null) {
+            $baseQuery->where('condominium_id', $condominiumId);
+        }
+
+        $modules = (clone $baseQuery)
+            ->select('module')
+            ->distinct()
+            ->orderBy('module')
+            ->pluck('module')
+            ->values()
+            ->all();
+
+        $query = (clone $baseQuery)
             ->with('condominium:id,name')
             ->latest()
             ->limit(100);
-
-        if ($condominiumId !== null) {
-            $query->where('condominium_id', $condominiumId);
-        }
 
         if ($module = $request->string('module')->trim()->toString()) {
             $query->where('module', $module);
@@ -181,7 +201,10 @@ class SystemSettingsController extends Controller
             });
         }
 
-        return response()->json(['data' => $query->get()]);
+        return response()->json([
+            'data' => $query->get(),
+            'modules' => $modules,
+        ]);
     }
 
     /**

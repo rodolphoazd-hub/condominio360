@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Unit;
 use App\Models\User;
+use App\Support\AuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -100,6 +101,20 @@ class UserController extends Controller
             return $user->load(['condominium:id,name,code', 'unit:id,code']);
         });
 
+        $actor = $request->user();
+
+        AuditLogger::record(
+            user: $actor instanceof User ? $actor : null,
+            module: 'Usuários',
+            action: 'user.created',
+            description: "Usuário {$created->name} criado com o perfil {$created->getRoleNames()->first()}.",
+            condominiumId: $created->condominium_id,
+            request: $request,
+            targetType: User::class,
+            targetId: $created->id,
+            metadata: ['role' => $created->getRoleNames()->first()],
+        );
+
         return response()->json([
             'data' => [
                 'id' => $created->id,
@@ -132,6 +147,8 @@ class UserController extends Controller
             ], 422);
         }
 
+        $rolesBefore = $user->getRoleNames()->values()->all();
+
         DB::transaction(function () use ($user, $validated, $needsCondo): void {
             $condominiumId = $needsCondo ? (int) $validated['condominium_id'] : null;
             $unitId = null;
@@ -152,6 +169,24 @@ class UserController extends Controller
         });
 
         $user->load(['condominium:id,name,code', 'unit:id,code']);
+        $rolesAfter = $user->getRoleNames()->values()->all();
+        $roleChanged = $rolesBefore !== $rolesAfter;
+        $description = $roleChanged
+            ? "Usuário {$user->name} atualizado; perfil alterado de ".implode(', ', $rolesBefore).' para '.implode(', ', $rolesAfter).'.'
+            : "Usuário {$user->name} atualizado.";
+        $actor = $request->user();
+
+        AuditLogger::record(
+            user: $actor instanceof User ? $actor : null,
+            module: 'Usuários',
+            action: 'user.updated',
+            description: $description,
+            condominiumId: $user->condominium_id,
+            request: $request,
+            targetType: User::class,
+            targetId: $user->id,
+            metadata: $roleChanged ? ['roles_before' => $rolesBefore, 'roles_after' => $rolesAfter] : null,
+        );
 
         return response()->json([
             'data' => [
@@ -171,6 +206,19 @@ class UserController extends Controller
         if ((int) $request->user()?->id === (int) $user->id || $user->isAdministrador()) {
             return response()->json(['message' => 'O perfil Administrador (full) não pode ser removido pela interface.'], 422);
         }
+
+        $actor = $request->user();
+
+        AuditLogger::record(
+            user: $actor instanceof User ? $actor : null,
+            module: 'Usuários',
+            action: 'user.deleted',
+            description: "Usuário {$user->name} removido.",
+            condominiumId: $user->condominium_id,
+            request: $request,
+            targetType: User::class,
+            targetId: $user->id,
+        );
 
         $user->delete();
 

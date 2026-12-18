@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\AuditLogger;
 use App\Support\Totp;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -34,6 +35,7 @@ class ProfileSecurityController extends Controller
 
         $path = $request->file('photo')->store('avatars', 'public');
         $user->update(['avatar_path' => $path]);
+        $this->audit($user, 'profile.photo_updated', 'Foto de perfil atualizada.', $request);
 
         return response()->json([
             'avatar_url' => url('storage/'.$path),
@@ -49,6 +51,7 @@ class ProfileSecurityController extends Controller
         if ($user->avatar_path) {
             Storage::disk('public')->delete($user->avatar_path);
             $user->update(['avatar_path' => null]);
+            $this->audit($user, 'profile.photo_deleted', 'Foto de perfil removida.', $request);
         }
 
         return response()->json([
@@ -67,6 +70,7 @@ class ProfileSecurityController extends Controller
             'two_factor_secret' => $secret,
             'two_factor_confirmed_at' => null,
         ]);
+        $this->audit($user, 'security.two_factor_app_setup', 'Configuração de autenticação em duas etapas por aplicativo iniciada.', $request);
 
         $issuer = rawurlencode('Condo360');
         $account = rawurlencode($user->email);
@@ -99,6 +103,7 @@ class ProfileSecurityController extends Controller
             'two_factor_email_code' => null,
             'two_factor_email_expires_at' => null,
         ]);
+        $this->audit($user, 'security.two_factor_app_enabled', 'Autenticação em duas etapas por aplicativo ativada.', $request);
 
         return response()->json([
             'two_factor' => ['enabled' => true, 'method' => 'app'],
@@ -116,6 +121,7 @@ class ProfileSecurityController extends Controller
             'two_factor_email_code' => $code,
             'two_factor_email_expires_at' => now()->addMinutes(10),
         ]);
+        $this->audit($user, 'security.two_factor_email_setup', 'Código de verificação de autenticação em duas etapas por e-mail enviado.', $request);
 
         Mail::raw(
             "Seu código de verificação em duas etapas do Condo360 é: {$code} (válido por 10 minutos).",
@@ -155,6 +161,7 @@ class ProfileSecurityController extends Controller
             'two_factor_email_code' => null,
             'two_factor_email_expires_at' => null,
         ]);
+        $this->audit($user, 'security.two_factor_email_enabled', 'Autenticação em duas etapas por e-mail ativada.', $request);
 
         return response()->json([
             'two_factor' => ['enabled' => true, 'method' => 'email'],
@@ -174,10 +181,25 @@ class ProfileSecurityController extends Controller
             'two_factor_email_code' => null,
             'two_factor_email_expires_at' => null,
         ]);
+        $this->audit($user, 'security.two_factor_disabled', 'Autenticação em duas etapas desativada.', $request);
 
         return response()->json([
             'two_factor' => ['enabled' => false, 'method' => null],
             'message' => 'Autenticação em duas etapas desativada.',
         ]);
+    }
+
+    private function audit(User $user, string $action, string $description, Request $request): void
+    {
+        AuditLogger::record(
+            user: $user,
+            module: 'Segurança',
+            action: $action,
+            description: $description,
+            condominiumId: $user->condominium_id,
+            request: $request,
+            targetType: User::class,
+            targetId: $user->id,
+        );
     }
 }
